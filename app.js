@@ -165,6 +165,10 @@ const LAYER_GROUPS = {
     'route-poi',
     'route-poi-minor',
   ],
+  models: [
+    'ride-landmarks',
+    'ride-decks',
+  ],
 };
 
 const CATEGORY_LABELS = {
@@ -204,6 +208,7 @@ const state = {
     shops: true,
     construction: false,
     route: true,
+    models: true,
   },
   route: null,
 };
@@ -1356,12 +1361,6 @@ function tourFromHash() {
   return Object.hasOwn(TOUR_VIEWS, key) ? key : null;
 }
 
-function flashButton(btn, text) {
-  const original = btn.textContent;
-  btn.textContent = text;
-  setTimeout(() => { btn.textContent = original; }, 1800);
-}
-
 // ==========================================================================
 // Ride the Line: 3D fly-along from Portishead to Bristol Temple Meads
 // ==========================================================================
@@ -1877,6 +1876,7 @@ function ensureRideLayers() {
       },
     });
   }
+  syncLayerVisibility();
 }
 
 function removeRideLayers() {
@@ -2067,10 +2067,21 @@ function exitRide({ flyOut = true } = {}) {
   if (flyOut) goToTour('line', { animate: true, updateHash: true });
 }
 
+function syncModelsButton() {
+  const btn = document.getElementById('ride-models');
+  if (btn) btn.setAttribute('aria-pressed', String(Boolean(state.layerVisibility.models)));
+}
+
 function wireRideControls() {
   document.getElementById('btn-ride').addEventListener('click', () => startRide({ autoplay: true }));
   document.getElementById('ride-play').addEventListener('click', () => (ride.playing ? pauseRide() : playRide()));
   document.getElementById('ride-exit').addEventListener('click', () => exitRide());
+  document.getElementById('ride-models').addEventListener('click', () => {
+    state.layerVisibility.models = !state.layerVisibility.models;
+    setToggleInputsFromState();
+    syncModelsButton();
+    syncLayerVisibility();
+  });
   document.getElementById('ride-view').addEventListener('change', (e) => {
     ride.view = RIDE_CAMERAS[e.target.value] ? e.target.value : 'aerial';
     if (ride.active) placeCamera(null);
@@ -2111,6 +2122,7 @@ function wireControls() {
   document.querySelectorAll('input[data-layer-group]').forEach((input) => {
     input.addEventListener('change', () => {
       state.layerVisibility[input.dataset.layerGroup] = input.checked;
+      if (input.dataset.layerGroup === 'models') syncModelsButton();
       syncLayerVisibility();
     });
   });
@@ -2121,24 +2133,6 @@ function wireControls() {
       goToTour(btn.dataset.tour, { animate: true, updateHash: true });
       if (isSmallScreen.matches) collapsePanel(false);
     });
-  });
-
-  // Share current view (native share sheet on phones, clipboard elsewhere)
-  const shareBtn = document.getElementById('btn-share');
-  shareBtn.addEventListener('click', async () => {
-    const url = window.location.href;
-    const title = document.title;
-    try {
-      if (navigator.share) {
-        await navigator.share({ title, url });
-        return;
-      }
-      await navigator.clipboard.writeText(url);
-      flashButton(shareBtn, 'Link copied');
-    } catch (err) {
-      if (err && err.name === 'AbortError') return; // user closed the share sheet
-      window.prompt('Copy this link:', url);
-    }
   });
 
   // OpenFreeMap basemap style switcher

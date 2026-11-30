@@ -407,6 +407,11 @@ input[type="checkbox"][switch]:focus-visible {
   border-radius: 50%;
 }
 
+.swatch-models {
+  background: #a8a29e;
+  border-color: #57534e;
+}
+
 .swatch-works {
   background: #f59e0b;
   border-color: #b45309;
@@ -712,6 +717,26 @@ input[type="checkbox"][switch]:focus-visible {
   padding: 0 6px;
 }
 
+.ride-toggle {
+  flex-shrink: 0;
+  min-height: 34px;
+  min-width: 36px;
+  padding: 0 8px;
+  border-radius: 8px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ride-toggle[aria-pressed="true"] {
+  background: var(--text-primary);
+  color: var(--bg-subtle);
+  border-color: var(--text-primary);
+}
+
 .ride-exit {
   flex-shrink: 0;
   width: 34px;
@@ -731,11 +756,6 @@ input[type="checkbox"][switch]:focus-visible {
     gap: 8px;
     padding: 8px 10px;
   }
-}
-
-/* Share button spans the full row under the two other buttons */
-#btn-share {
-  grid-column: 1 / -1;
 }
 
 /* Unofficial notice */
