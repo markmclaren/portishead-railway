@@ -284,6 +284,11 @@
           </div>
           <input id="ride-progress" class="ride-progress" type="range" min="0" max="1000" value="0" aria-label="Position along the line">
         </div>
+        <label class="visually-hidden" for="ride-view">Camera view</label>
+        <select id="ride-view" class="ride-speed">
+          <option value="aerial" selected>Aerial</option>
+          <option value="cab">Cab view</option>
+        </select>
         <label class="visually-hidden" for="ride-speed">Speed</label>
         <select id="ride-speed" class="ride-speed">
           <option value="0.5">Slow</option>

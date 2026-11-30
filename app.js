@@ -333,7 +333,7 @@ const map = new maplibregl.Map({
   zoom: TOUR_VIEWS.overview.zoom,
   minZoom: 9,
   maxZoom: 20,
-  maxPitch: 80,
+  maxPitch: 82,
   attributionControl: true,
 });
 
@@ -1367,10 +1367,15 @@ function flashButton(btn, text) {
 // ==========================================================================
 const TERRAIN_TILEJSON = 'https://tiles.mapterhorn.com/tilejson.json';
 const RIDE_BASE_SECONDS = 90; // whole journey at "Normal" speed
+const RIDE_CAMERAS = {
+  aerial: { zoom: 15.6, pitch: 72, lookBack: 60, lookTo: 400, ahead: 140, turnRate: 2.2 },
+  cab: { zoom: 18.2, pitch: 82, lookBack: 12, lookTo: 140, ahead: 45, turnRate: 4.5 },
+};
 
 const ride = {
   active: false,
   playing: false,
+  view: 'aerial',
   path: null,
   cum: null,
   total: 0,
@@ -1584,22 +1589,26 @@ function updateRideUi() {
 }
 
 function placeCamera(dt) {
+  const cam = RIDE_CAMERAS[ride.view] || RIDE_CAMERAS.aerial;
   const here = pointAt(ride.d);
-  const lookFrom = pointAt(Math.max(ride.d - 60, 0));
-  const lookTo = pointAt(Math.min(ride.d + 400, ride.total));
+  const lookFrom = pointAt(Math.max(ride.d - cam.lookBack, 0));
+  const lookTo = pointAt(Math.min(ride.d + cam.lookTo, ride.total));
   const target = bearingOf(lookFrom, lookTo);
   if (ride.bearing === null || dt === null) ride.bearing = target;
-  else ride.bearing += angleDelta(target, ride.bearing) * Math.min(1, dt * 2.2);
+  else ride.bearing += angleDelta(target, ride.bearing) * Math.min(1, dt * cam.turnRate);
 
-  const ahead = pointAt(Math.min(ride.d + 140, ride.total));
+  const ahead = pointAt(Math.min(ride.d + cam.ahead, ride.total));
   map.jumpTo({
-    center: ride.d >= ride.total - 140 ? here : ahead,
-    zoom: 15.6,
-    pitch: 72,
+    center: ride.d >= ride.total - cam.ahead ? here : ahead,
+    zoom: cam.zoom,
+    pitch: cam.pitch,
     bearing: ride.bearing,
   });
   const src = map.getSource('ride-train');
   if (src) src.setData({ type: 'Feature', geometry: { type: 'Point', coordinates: here }, properties: {} });
+  if (map.getLayer('ride-train')) {
+    map.setLayoutProperty('ride-train', 'visibility', ride.view === 'cab' ? 'none' : 'visible');
+  }
   updateRideUi();
 }
 
@@ -1674,6 +1683,10 @@ function wireRideControls() {
   document.getElementById('btn-ride').addEventListener('click', () => startRide({ autoplay: true }));
   document.getElementById('ride-play').addEventListener('click', () => (ride.playing ? pauseRide() : playRide()));
   document.getElementById('ride-exit').addEventListener('click', () => exitRide());
+  document.getElementById('ride-view').addEventListener('change', (e) => {
+    ride.view = RIDE_CAMERAS[e.target.value] ? e.target.value : 'aerial';
+    if (ride.active) placeCamera(null);
+  });
   document.getElementById('ride-speed').addEventListener('change', (e) => {
     ride.speed = Number(e.target.value) || 1;
   });
