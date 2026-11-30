@@ -148,18 +148,6 @@
             </div>
 
             <div class="layer-row">
-              <span class="swatch swatch-terrain" aria-hidden="true"></span>
-              <label for="toggle-terrain">3D terrain &amp; hillshade</label>
-              <input id="toggle-terrain" type="checkbox" switch>
-            </div>
-
-            <div class="layer-row">
-              <span class="swatch swatch-models" aria-hidden="true"></span>
-              <label for="toggle-models">3D models (bridge, stadium, Temple Meads)</label>
-              <input id="toggle-models" type="checkbox" switch checked data-layer-group="models">
-            </div>
-
-            <div class="layer-row">
               <span class="swatch swatch-works" aria-hidden="true"></span>
               <label for="toggle-works">Construction works &amp; utility diversions</label>
               <input id="toggle-works" type="checkbox" switch data-layer-group="construction">
@@ -170,13 +158,6 @@
         <!-- Key Locations / Guided Views -->
         <section class="panel-section">
           <h2>Explore</h2>
-          <button type="button" id="btn-ride" class="ride-cta">
-            <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg>
-            <span>
-              <span class="ride-cta-title">Ride the line in 3D</span>
-              <span class="ride-cta-meta">Portishead to Temple Meads in 90 seconds</span>
-            </span>
-          </button>
           <ul class="tour-list">
             <li>
               <button type="button" class="tour-btn" data-tour="overview">
@@ -233,6 +214,13 @@
               </button>
             </li>
           </ul>
+          <button type="button" id="btn-ride" class="ride-cta ride-cta-end">
+            <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg>
+            <span>
+              <span class="ride-cta-title">Ride the line in 3D</span>
+              <span class="ride-cta-meta">Portishead to Temple Meads in 90 seconds</span>
+            </span>
+          </button>
         </section>
 
         <!-- Timeline -->
@@ -251,16 +239,19 @@
 
         <!-- Basemap & View Options -->
         <section class="panel-section">
-          <h2>Basemap</h2>
+          <h2>Map view</h2>
           <div class="basemap-row" role="group" aria-label="Basemap style">
-            <button type="button" class="chip-btn is-active" data-style="positron" aria-pressed="true">Positron</button>
-            <button type="button" class="chip-btn" data-style="liberty" aria-pressed="false">Liberty</button>
-            <button type="button" class="chip-btn" data-style="bright" aria-pressed="false">Bright</button>
+            <button type="button" class="chip-btn is-active" data-style="positron" aria-pressed="true">Map</button>
             <button type="button" class="chip-btn" data-style="satellite" aria-pressed="false">Satellite</button>
           </div>
           <div class="utility-row">
             <button type="button" id="btn-tilt" class="secondary-btn" aria-pressed="false">3D View</button>
             <button type="button" id="btn-sources" class="secondary-btn">Sources &amp; Notes</button>
+          </div>
+          <div id="models-row" class="layer-row models-row" hidden>
+            <span class="swatch swatch-models" aria-hidden="true"></span>
+            <label for="toggle-models">3D models (bridge, stadium, Temple Meads)</label>
+            <input id="toggle-models" type="checkbox" switch checked data-layer-group="models">
           </div>
         </section>
 
@@ -298,7 +289,7 @@
           </div>
           <input id="ride-progress" class="ride-progress" type="range" min="0" max="1000" value="0" aria-label="Position along the line">
         </div>
-        <button type="button" id="ride-models" class="ride-toggle" aria-pressed="true" aria-label="Toggle 3D models">3D</button>
+        <button type="button" id="ride-models" class="ride-toggle" aria-pressed="true" aria-label="Show 3D models">Models</button>
         <label class="visually-hidden" for="ride-view">Camera view</label>
         <select id="ride-view" class="ride-speed">
           <option value="aerial" selected>Aerial</option>

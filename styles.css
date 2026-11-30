@@ -590,6 +590,18 @@ input[type="checkbox"][switch]:focus-visible {
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
 }
 
+.ride-cta-end {
+  margin: 10px 0 0;
+}
+
+.models-row {
+  margin-top: 10px;
+}
+
+.models-row[hidden] {
+  display: none;
+}
+
 .ride-cta:hover {
   background: #a50d26;
 }
@@ -767,6 +779,15 @@ input[type="checkbox"][switch]:focus-visible {
     bottom: 42px; /* keep the map credits visible below */
     gap: 8px;
     padding: 8px 10px;
+    flex-wrap: wrap; /* play + progress on top, options underneath */
+  }
+
+  .ride-info {
+    flex: 1 1 calc(100% - 60px);
+  }
+
+  .ride-bar .ride-speed {
+    flex: 1 1 0;
   }
 }
 

@@ -5,8 +5,6 @@
 
 const OPENFREEMAP_STYLES = {
   positron: 'https://tiles.openfreemap.org/styles/positron',
-  liberty: 'https://tiles.openfreemap.org/styles/liberty',
-  bright: 'https://tiles.openfreemap.org/styles/bright',
   satellite: {
     version: 8,
     glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
@@ -1845,8 +1843,6 @@ function loadLandmarksIfNeeded() {
 }
 
 function sync3dControls() {
-  const terrainInput = document.getElementById('toggle-terrain');
-  if (terrainInput) terrainInput.checked = Boolean(state.terrain);
 
   const tiltBtn = document.getElementById('btn-tilt');
   if (tiltBtn) {
@@ -1854,6 +1850,9 @@ function sync3dControls() {
     tiltBtn.setAttribute('aria-pressed', String(in3d));
     tiltBtn.textContent = in3d ? 'Back to 2D' : '3D View';
   }
+  // The models switch only matters when there's something 3D to show
+  const modelsRow = document.getElementById('models-row');
+  if (modelsRow) modelsRow.hidden = !(ride.active || state.terrain);
 }
 
 function setTerrainEnabled(enabled) {
@@ -2175,19 +2174,6 @@ function wireControls() {
       }
       syncLayerVisibility();
     });
-  });
-
-  // 3D Terrain & hillshade toggle
-  const terrainInput = document.getElementById('toggle-terrain');
-  terrainInput.addEventListener('change', () => {
-    setTerrainEnabled(terrainInput.checked);
-    if (!terrainInput.checked && !ride.active && state.tilted) {
-      state.tilted = false;
-      sync3dControls();
-      const opts = { pitch: 0, bearing: 0 };
-      if (reducedMotion.matches) map.jumpTo(opts);
-      else map.easeTo({ ...opts, duration: 550 });
-    }
   });
 
   // Guided location tour buttons
