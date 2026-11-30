@@ -1382,6 +1382,7 @@ const TUNNEL_FADE = 40; // metres over which the cab view darkens at a portal
 const ride = {
   active: false,
   playing: false,
+  styleSwitching: false,
   view: 'aerial',
   path: null,
   cum: null,
@@ -2015,6 +2016,10 @@ function updateRideUi() {
 }
 
 function placeCamera(dt) {
+  if (ride.styleSwitching || !map.style) {
+    updateRideUi();
+    return;
+  }
   const cam = RIDE_CAMERAS[ride.view] || RIDE_CAMERAS.aerial;
   const here = pointAt(ride.d);
   const lookFrom = pointAt(Math.max(ride.d - cam.lookBack, 0));
@@ -2033,14 +2038,33 @@ function placeCamera(dt) {
   };
   // Aim at track level rather than the ground, so the view doesn't dip at every
   // bridge or rise over every tunnel
-  if (ride.profile && !map.getCenterClampedToGround()) camera.elevation = trackAt(centreD) * TERRAIN_EXAGGERATION;
-  map.jumpTo(camera);
-  updateTrain(here);
+  try {
+    if (ride.profile && !map.getCenterClampedToGround()) camera.elevation = trackAt(centreD) * TERRAIN_EXAGGERATION;
+    map.jumpTo(camera);
+    updateTrain(here);
+  } catch (err) {
+    /* style may still be mid-reload; next frame or style.load catches up */
+  }
   updateRideUi();
 }
 
-function rideFrame(ts) {
+function ensureRideLoop() {
   if (!ride.active) return;
+  if (!ride.raf) {
+    ride.last = 0;
+    ride.raf = requestAnimationFrame(rideFrame);
+  }
+}
+
+function rideFrame(ts) {
+  ride.raf = 0;
+  if (!ride.active) return;
+  // Schedule next frame first so any transient MapLibre style error can never kill the loop
+  ride.raf = requestAnimationFrame(rideFrame);
+  if (ride.styleSwitching) {
+    ride.last = ts;
+    return;
+  }
   const dt = ride.last ? Math.min((ts - ride.last) / 1000, 0.1) : 0;
   ride.last = ts;
   if (ride.playing) {
@@ -2051,13 +2075,14 @@ function rideFrame(ts) {
     }
     placeCamera(dt);
   }
-  ride.raf = requestAnimationFrame(rideFrame);
 }
 
 function playRide() {
+  if (!ride.active) return;
   if (ride.d >= ride.total) ride.d = 0;
   ride.playing = true;
   ride.last = 0;
+  ensureRideLoop();
   updateRideUi();
 }
 
@@ -2089,8 +2114,9 @@ function startRide({ autoplay = true } = {}) {
   history.replaceState(null, '', `${location.pathname}${location.search}#ride`);
 
   cancelAnimationFrame(ride.raf);
+  ride.raf = 0;
   ride.last = 0;
-  ride.raf = requestAnimationFrame(rideFrame);
+  ensureRideLoop();
   if (autoplay) playRide(); else pauseRide();
   document.getElementById('ride-play').focus();
 }
@@ -2101,6 +2127,8 @@ function exitRide({ flyOut = true } = {}) {
   ride.playing = false;
   state.tilted = false;
   cancelAnimationFrame(ride.raf);
+  ride.raf = 0;
+  ride.styleSwitching = false;
   map.setCenterClampedToGround(true);
   removeRideLayers();
   setTerrainEnabled(false);
@@ -2198,6 +2226,7 @@ function wireControls() {
         b.setAttribute('aria-pressed', String(active));
       });
       // Disable style diffing so MapLibre cleanly resets and reliably fires `style.load`
+      ride.styleSwitching = true;
       map.setStyle(OPENFREEMAP_STYLES[styleKey], { diff: false });
     });
   });
@@ -2278,10 +2307,17 @@ map.on('style.load', async () => {
     await addCustomLayers(gen);
   }
   // Open a shared link (e.g. #roundabout) at the right place, once
-  // Basemap switched while 3D is active: restore terrain and 3D layers
+  // Basemap switched while 3D is active: restore terrain, track-level elevation, and 3D layers
+  if (gen === state.styleGeneration) {
+    ride.styleSwitching = false;
+  }
   if (ride.active) {
     enableTerrain();
     ensureRideLayers();
+    if (ride.profile) map.setCenterClampedToGround(false);
+    ride.last = 0;
+    ensureRideLoop();
+    placeCamera(null);
   } else if (state.terrain) {
     enableTerrain();
     if (state.layerVisibility.models) {
