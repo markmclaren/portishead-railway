@@ -17,18 +17,14 @@ Each "Key changes" view has its own link, for example:
 - `…/portishead-railway/#south`: Quays Avenue south of the station
 - `…/portishead-railway/#trinity`: Trinity Primary School footbridge
 
-## Publishing on GitHub Pages
+## Facebook/GitHub Pages note
 
-1. Create a public repository called `portishead-railway` and upload the contents of this folder (including the hidden `.nojekyll` file).
-2. In the repository, go to **Settings → Pages**, set **Source** to *Deploy from a branch*, and choose `main` / `(root)`.
-3. The site will appear at `https://<your-username>.github.io/portishead-railway/`.
-
-If your username or repository name differs from `markmclaren/portishead-railway`, update the `og:url` and `og:image` lines near the top of `index.html`. Facebook needs those to be full web addresses to show the preview card. After publishing, paste the link into the [Facebook Sharing Debugger](https://developers.facebook.com/tools/debug/) and press "Scrape Again" so Facebook picks up the preview image.
+Update the `og:url` and `og:image` lines near the top of `index.html`. Facebook needs those to be full web addresses to show the preview card. After publishing, paste the link into the [Facebook Sharing Debugger](https://developers.facebook.com/tools/debug/) and press "Scrape Again" so Facebook picks up the preview image.
 
 ## Running locally
 
 ```
-python3 -m http.server 8000
+./run.sh
 ```
 
 Then open <http://localhost:8000>. The page has to be served over HTTP, not opened as a file, because it loads `data/portishead-layout.geojson`.
