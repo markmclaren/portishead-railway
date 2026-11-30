@@ -2307,6 +2307,20 @@
      ]
     ]
    }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "category": "ride_landmark",
+    "name": "Ashton Gate Stadium"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -2.6206,
+     51.4399
+    ]
+   }
   }
  ]
 }

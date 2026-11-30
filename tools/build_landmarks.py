@@ -1,5 +1,5 @@
-"""Build data/landmarks.geojson: simple 3D models of the Clifton Suspension Bridge
-and Bristol Temple Meads for the 3D ride, as fill-extrusion pieces.
+"""Build data/landmarks.geojson: simple 3D models of the Clifton Suspension Bridge,
+Ashton Gate Stadium and Bristol Temple Meads for the 3D ride, as fill-extrusion pieces.
 
 Footprints and the bridge axis are from OpenStreetMap (ODbL, retrieved 30 Nov 2026):
   way 3578235   Clifton Suspension Bridge (tower to tower)
@@ -8,6 +8,8 @@ Footprints and the bridge axis are from OpenStreetMap (ODbL, retrieved 30 Nov 20
   way 130408967 Temple Meads station frontage
   way 359235052 The Passenger Shed (Brunel's original station)
   way 15711473  Engine Shed
+  ways 128620806-128620809  Ashton Gate stands (Atyeo, Dolman, Lansdown, South), with their mapped heights
+  way 128617880 Ashton Gate pitch
 Heights are approximate. Deck level comes from the Mapterhorn terrain at the bridge ends.
 
 Each feature has either
@@ -22,7 +24,7 @@ import json
 import math
 from pathlib import Path
 
-from shapely.geometry import LineString, Polygon, box, mapping
+from shapely.geometry import LineString, Point, Polygon, box, mapping
 from shapely.ops import unary_union
 from shapely import affinity
 
@@ -257,10 +259,59 @@ ground(affinity.scale(tower, 0.62, 0.62), 'clock-tower', STONE, 30.0, 35.0)
 ridged(P['passenger_shed'], 'passenger-shed', 12.0, 18.0, STONE, '#5f6b75')
 ridged(P['engine_shed'], 'engine-shed', 10.0, 14.0, STONE, '#5f6b75')
 
+# ---------------------------------------------------------------------------
+# Ashton Gate Stadium (Bristol City and Bristol Bears)
+# ---------------------------------------------------------------------------
+def decode_ag(s):
+    # Compact OSM ring: "(lon+2.62)*1e5,(lat-51.44)*1e5" pairs
+    pts = []
+    for p_ in s.split():
+        a, b = p_.split(',')
+        pts.append(to_xy(int(a) / 1e5 - 2.62, int(b) / 1e5 + 51.44))
+    return Polygon(pts).buffer(0)
+
+
+AG_PITCH = decode_ag('-17,72 49,-22 -53,-50 -119,45 -17,72')
+AG_STANDS = {
+    # name: (OSM outline, roof height from OSM "height")
+    'Atyeo Stand': ('-12,97 1,78 -125,44 -135,59 -122,63 -123,64 -111,67 -111,68 -93,73 -94,75 -57,84 -54,85 -51,86 -49,87 -46,87 -43,88 -40,89 -37,90 -35,90 -32,91 -29,92 -12,97', 15),
+    'Dolman Stand': ('19,76 31,79 88,-4 48,-15 -10,68 8,73 19,76', 20),
+    'Lansdown Stand': ('-184,25 -120,-67 -114,-65 -55,-49 -119,43 -129,40 -178,27 -184,25', 35),
+    'South Stand': ('97,-9 98,-10 99,-12 100,-14 100,-15 101,-16 101,-17 101,-19 102,-20 102,-22 102,-23 102,-24 102,-26 101,-27 101,-28 101,-30 100,-31 99,-33 99,-34 98,-35 97,-36 95,-38 94,-40 93,-41 91,-42 89,-44 87,-45 85,-46 82,-48 79,-49 76,-50 73,-51 21,-65 11,-68 -20,-76 -66,-89 -69,-90 -71,-90 -73,-90 -75,-91 -77,-91 -80,-91 -83,-90 -86,-90 -88,-90 -90,-89 -93,-88 -95,-87 -96,-86 -98,-85 -99,-84 -100,-83 -102,-81 -103,-80 -103,-80 -111,-70 -114,-65 -55,-49 52,-23 53,-21 48,-15 88,-4 92,-2 97,-9', 20),
+}
+SEATS = '#b4232c'
+STAND_ROOF = '#d9dde1'
+
+
+def ag(poly, part, color, base, height):
+    add(poly, {'lm': 'ag', 'part': part, 'color': color, 'ref': 'ground', 'base': round(base, 2), 'height': round(height, 2)})
+
+
+ag(AG_PITCH, 'pitch', '#3f8f46', 0, 0.25)
+for name, (ring, H) in AG_STANDS.items():
+    stand = decode_ag(ring).difference(AG_PITCH)
+    d_min = stand.distance(AG_PITCH)
+    d_max = max(AG_PITCH.distance(Point(c)) for c in stand.exterior.coords) if stand.geom_type == 'Polygon' else max(AG_PITCH.distance(Point(c)) for g in stand.geoms for c in g.exterior.coords)
+    d_max = min(d_max, 60.0)
+    depth = d_max - d_min
+    seat_top = H - 5.0
+    # Raked seating: rows rise away from the pitch
+    steps = 8
+    for k in range(steps):
+        d0 = d_min + depth * k / steps
+        d1 = d_min + depth * (k + 1) / steps
+        band = stand.intersection(AG_PITCH.buffer(d1)).difference(AG_PITCH.buffer(d0))
+        h = 1.5 + (seat_top - 1.5) * (k + 1) / steps
+        ag(band, 'seats', SEATS, 0, h)
+    # Back wall and anything beyond the rake
+    ag(stand.difference(AG_PITCH.buffer(d_max - 1.5)), 'stand-wall', '#9ca3af', 0, H - 1.0)
+    # Roof over the stand, cantilevered out over most of the rows
+    ag(stand.difference(AG_PITCH.buffer(d_min + depth * 0.12)), 'stand-roof', STAND_ROOF, H - 1.2, H)
+
 out = {
     'type': 'FeatureCollection',
     'metadata': {
-        'title': '3D landmarks for the ride: Clifton Suspension Bridge and Bristol Temple Meads',
+        'title': '3D landmarks for the ride: Clifton Suspension Bridge, Ashton Gate Stadium and Bristol Temple Meads',
         'sources': [
             'Footprints and bridge position: OpenStreetMap contributors (ODbL), retrieved 30 November 2026',
             'Heights approximate; bridge deck level from Mapterhorn terrain',

@@ -1447,7 +1447,7 @@ function prepareRide() {
   ride.spans = [];
   for (const f of state.route.features) {
     const { category, name } = f.properties;
-    if (category === 'route_poi') {
+    if (category === 'route_poi' || category === 'ride_landmark') {
       ride.stops.push({ name: name.replace(' (new)', ''), d: alongDistance(f.geometry.coordinates) });
     } else if (category === 'route_tunnel' || category === 'route_bridge') {
       const c = f.geometry.coordinates;
