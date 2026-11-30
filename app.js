@@ -1397,6 +1397,8 @@ const ride = {
   profile: null, // smoothed track elevation (m) every PROFILE_STEP
   ground: null, // bare-ground elevation (m) every PROFILE_STEP
   decks: null, // GeoJSON for bridge decks and piers
+  landmarks: null, // GeoJSON for the 3D landmarks
+  landmarksPromise: null,
   profilePromise: null,
   raf: 0,
   restorePanel: false,
@@ -1499,26 +1501,30 @@ async function fetchDemTile(template, z, x, y) {
   return { size: bmp.width, elev };
 }
 
-async function sampleGroundProfile() {
-  const tj = await fetch(TERRAIN_TILEJSON).then((r) => r.json());
-  const template = tj.tiles[0];
-  const z = Math.min(PROFILE_ZOOM, tj.maxzoom ?? PROFILE_ZOOM);
-  const n = Math.floor(ride.total / PROFILE_STEP) + 1;
-  const pts = [];
-  const needed = new Map();
-  for (let i = 0; i < n; i++) {
-    const [lng, lat] = pointAt(i * PROFILE_STEP);
-    const [tx, ty] = lngLatToTile(lng, lat, z);
-    const key = `${Math.floor(tx)}/${Math.floor(ty)}`;
-    pts.push({ tx, ty, key });
-    if (!needed.has(key)) needed.set(key, [Math.floor(tx), Math.floor(ty)]);
+let demTemplatePromise = null;
+function demTemplate() {
+  if (!demTemplatePromise) {
+    demTemplatePromise = fetch(TERRAIN_TILEJSON)
+      .then((r) => r.json())
+      .then((tj) => ({ template: tj.tiles[0], z: Math.min(PROFILE_ZOOM, tj.maxzoom ?? PROFILE_ZOOM) }))
+      .catch((err) => { demTemplatePromise = null; throw err; });
   }
+  return demTemplatePromise;
+}
+
+const demTiles = new Map(); // "z/x/y" -> Promise<tile | null>
+
+// Ground elevation (m above sea level) at each [lng, lat], NaN where unknown
+async function sampleElevations(lngLats) {
+  const { template, z } = await demTemplate();
+  const pts = lngLats.map(([lng, lat]) => {
+    const [tx, ty] = lngLatToTile(lng, lat, z);
+    const key = `${z}/${Math.floor(tx)}/${Math.floor(ty)}`;
+    if (!demTiles.has(key)) demTiles.set(key, fetchDemTile(template, z, Math.floor(tx), Math.floor(ty)).catch(() => null));
+    return { tx, ty, key };
+  });
   const tiles = new Map();
-  await Promise.all(
-    [...needed].map(async ([key, [x, y]]) => {
-      tiles.set(key, await fetchDemTile(template, z, x, y).catch(() => null));
-    }),
-  );
+  await Promise.all([...new Set(pts.map((p) => p.key))].map(async (key) => tiles.set(key, await demTiles.get(key))));
   return pts.map(({ tx, ty, key }) => {
     const t = tiles.get(key);
     if (!t) return NaN;
@@ -1534,6 +1540,38 @@ async function sampleGroundProfile() {
     const e = (x, y) => t.elev[y * t.size + x];
     return (e(x0, y0) * (1 - ax) + e(x1, y0) * ax) * (1 - ay) + (e(x0, y1) * (1 - ax) + e(x1, y1) * ax) * ay;
   });
+}
+
+function sampleGroundProfile() {
+  const n = Math.floor(ride.total / PROFILE_STEP) + 1;
+  return sampleElevations(Array.from({ length: n }, (_, i) => pointAt(i * PROFILE_STEP)));
+}
+
+// --- 3D landmarks (Clifton Suspension Bridge, Temple Meads) -----------------
+// data/landmarks.geojson is built by tools/build_landmarks.py. Bridge pieces are
+// given relative to the deck, which spans the gorge, so they need the ground
+// height under each piece to sit at the right level on the terrain.
+async function loadLandmarks() {
+  const fc = await fetch('data/landmarks.geojson').then((r) => (r.ok ? r.json() : null));
+  if (!fc) return EMPTY_FC;
+  const centroid = (f) => {
+    const ring = f.geometry.coordinates[0];
+    const n = ring.length - 1 || 1;
+    let x = 0;
+    let y = 0;
+    for (let i = 0; i < n; i++) { x += ring[i][0]; y += ring[i][1]; }
+    return [x / n, y / n];
+  };
+  const onDeck = fc.features.filter((f) => f.properties.ref === 'deck');
+  const ground = await sampleElevations(onDeck.map(centroid));
+  onDeck.forEach((f, i) => {
+    const p = f.properties;
+    const g = Number.isFinite(ground[i]) ? ground[i] : p.deck;
+    const deck = (p.deck - g) * TERRAIN_EXAGGERATION; // deck level above the rendered ground
+    p.base = p.lo === null ? 0 : Math.max(0, deck + p.lo);
+    p.height = Math.max(p.base, deck + p.hi);
+  });
+  return fc;
 }
 
 function median(values) {
@@ -1795,6 +1833,22 @@ function ensureRideLayers() {
       },
     });
   }
+  if (!map.getSource('ride-landmarks')) {
+    map.addSource('ride-landmarks', { type: 'geojson', data: ride.landmarks || EMPTY_FC });
+  }
+  if (!map.getLayer('ride-landmarks')) {
+    map.addLayer({
+      id: 'ride-landmarks',
+      type: 'fill-extrusion',
+      source: 'ride-landmarks',
+      paint: {
+        'fill-extrusion-color': ['get', 'color'],
+        'fill-extrusion-base': ['get', 'base'],
+        'fill-extrusion-height': ['get', 'height'],
+        'fill-extrusion-vertical-gradient': true,
+      },
+    });
+  }
   // The train itself when it is up on a bridge (a flat circle would sink into the valley)
   if (!map.getLayer('ride-train-3d')) {
     map.addLayer({
@@ -1826,7 +1880,7 @@ function ensureRideLayers() {
 }
 
 function removeRideLayers() {
-  for (const id of ['ride-train', 'ride-train-3d', 'ride-decks']) {
+  for (const id of ['ride-train', 'ride-train-3d', 'ride-decks', 'ride-landmarks']) {
     if (map.getLayer(id)) map.removeLayer(id);
     if (map.getSource(id)) map.removeSource(id);
   }
@@ -1976,6 +2030,18 @@ function startRide({ autoplay = true } = {}) {
   ensureRideLayers();
   if (ride.profile) map.setCenterClampedToGround(false);
   else loadTrackProfile();
+  if (!ride.landmarksPromise) {
+    ride.landmarksPromise = loadLandmarks()
+      .then((fc) => {
+        ride.landmarks = fc;
+        const src = map.getSource('ride-landmarks');
+        if (src) src.setData(fc);
+      })
+      .catch((err) => {
+        console.warn('3D landmarks unavailable:', err);
+        ride.landmarksPromise = null;
+      });
+  }
   placeCamera(null);
   history.replaceState(null, '', `${location.pathname}${location.search}#ride`);
 
