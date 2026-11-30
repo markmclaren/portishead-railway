@@ -7,6 +7,30 @@ const OPENFREEMAP_STYLES = {
   positron: 'https://tiles.openfreemap.org/styles/positron',
   liberty: 'https://tiles.openfreemap.org/styles/liberty',
   bright: 'https://tiles.openfreemap.org/styles/bright',
+  satellite: {
+    version: 8,
+    glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
+    sources: {
+      'esri-imagery': {
+        type: 'raster',
+        tiles: [
+          'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+        ],
+        tileSize: 256,
+        maxzoom: 19,
+        attribution: 'Imagery &copy; Esri, Maxar, Earthstar Geographics, and the GIS User Community',
+      },
+    },
+    layers: [
+      {
+        id: 'esri-imagery-layer',
+        type: 'raster',
+        source: 'esri-imagery',
+        minzoom: 0,
+        maxzoom: 22,
+      },
+    ],
+  },
 };
 
 const TOUR_VIEWS = {
@@ -1442,9 +1466,56 @@ function angleDelta(target, current) {
 function enableTerrain() {
   try {
     if (!map.getSource('terrain-dem')) {
-      map.addSource('terrain-dem', { type: 'raster-dem', url: TERRAIN_TILEJSON, tileSize: 512 });
+      map.addSource('terrain-dem', {
+        type: 'raster-dem',
+        url: TERRAIN_TILEJSON,
+        tileSize: 512,
+        encoding: 'terrarium',
+      });
     }
     map.setTerrain({ source: 'terrain-dem', exaggeration: 1.3 });
+
+    // Separate DEM source for hillshade avoids tile-cache contention with 3D terrain
+    if (!map.getSource('terrain-hillshade')) {
+      map.addSource('terrain-hillshade', {
+        type: 'raster-dem',
+        url: TERRAIN_TILEJSON,
+        tileSize: 512,
+        encoding: 'terrarium',
+      });
+    }
+    if (!map.getLayer('ride-hillshade')) {
+      const beforeId = map.getLayer('route-casing')
+        ? 'route-casing'
+        : map.getLayer('landscaping-fill')
+          ? 'landscaping-fill'
+          : undefined;
+      map.addLayer(
+        {
+          id: 'ride-hillshade',
+          type: 'hillshade',
+          source: 'terrain-hillshade',
+          paint: {
+            'hillshade-illumination-direction': 315,
+            'hillshade-exaggeration': state.styleKey === 'satellite' ? 0.28 : 0.45,
+            'hillshade-shadow-color': '#334155',
+            'hillshade-highlight-color': '#ffffff',
+          },
+        },
+        beforeId,
+      );
+    }
+
+    if (typeof map.setSky === 'function') {
+      map.setSky({
+        'sky-color': '#7ec0f5',
+        'horizon-color': '#e6f2ff',
+        'fog-color': '#dcebfa',
+        'sky-horizon-blend': 0.5,
+        'horizon-fog-blend': 0.4,
+        'fog-ground-blend': 0.85,
+      });
+    }
   } catch (err) {
     console.warn('3D terrain unavailable:', err);
   }
@@ -1452,7 +1523,9 @@ function enableTerrain() {
 
 function disableTerrain() {
   try {
+    if (map.getLayer('ride-hillshade')) map.removeLayer('ride-hillshade');
     map.setTerrain(null);
+    if (typeof map.setSky === 'function') map.setSky(undefined);
   } catch (err) {
     /* style may be mid-reload */
   }

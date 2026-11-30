@@ -51,6 +51,6 @@ Then open <http://localhost:8000>. The page has to be served over HTTP, not open
 
 The source drawings aren't included in this repository because they're based on Ordnance Survey mapping that can't be redistributed. Follow the links above instead.
 
-3D terrain for the ride: [Mapterhorn](https://mapterhorn.com/attribution).
+3D terrain and hillshading for the ride: [Mapterhorn](https://mapterhorn.com/attribution).
 
-Background map: [OpenFreeMap](https://openfreemap.org/) © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
+Background maps: [OpenFreeMap](https://openfreemap.org/) © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), and Esri World Imagery (Satellite basemap).
