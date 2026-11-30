@@ -1,0 +1,2588 @@
+{
+  "type": "FeatureCollection",
+  "metadata": {
+    "title": "Portishead Station & Road Layout (MetroWest Phase 1)",
+    "sources": [
+      "CH2M / North Somerset Council DCO Drawing 467470.BQ.04.20-100 to 102 Rev X (TR040011 Doc 2.38)",
+      "WEST / North Somerset Council / Network Rail / GWR Public Information Board ('Portishead road changes')",
+      "MetroWest Phase 1 Station Overview Plan ('Portishead station plan')",
+      "2024–2026 Value Engineering & Planning Updates (North Somerset Council / Network Rail)"
+    ],
+    "disclaimer": "Unofficial. Traced by hand from published plans; positions approximate.",
+    "last_updated": "2026-11-30"
+  },
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "landscaping",
+        "subtype": "roundabout_island",
+        "name": "New Roundabout Central Island",
+        "summary": "Landscaped central island of the relocated roundabout.",
+        "details": "8m radius central green island."
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -2.7579521,
+              51.4841737
+            ],
+            [
+              -2.7579532,
+              51.4841645
+            ],
+            [
+              -2.7579562,
+              51.4841555
+            ],
+            [
+              -2.7579611,
+              51.4841468
+            ],
+            [
+              -2.7579678,
+              51.4841386
+            ],
+            [
+              -2.7579762,
+              51.484131
+            ],
+            [
+              -2.757986,
+              51.4841241
+            ],
+            [
+              -2.7579973,
+              51.4841181
+            ],
+            [
+              -2.7580097,
+              51.484113
+            ],
+            [
+              -2.758023,
+              51.484109
+            ],
+            [
+              -2.7580371,
+              51.4841062
+            ],
+            [
+              -2.7580516,
+              51.4841044
+            ],
+            [
+              -2.7580664,
+              51.4841039
+            ],
+            [
+              -2.7580812,
+              51.4841046
+            ],
+            [
+              -2.7580956,
+              51.4841065
+            ],
+            [
+              -2.7581096,
+              51.4841096
+            ],
+            [
+              -2.7581228,
+              51.4841138
+            ],
+            [
+              -2.758135,
+              51.484119
+            ],
+            [
+              -2.7581461,
+              51.4841251
+            ],
+            [
+              -2.7581557,
+              51.4841321
+            ],
+            [
+              -2.7581638,
+              51.4841398
+            ],
+            [
+              -2.7581702,
+              51.4841481
+            ],
+            [
+              -2.7581748,
+              51.4841569
+            ],
+            [
+              -2.7581776,
+              51.484166
+            ],
+            [
+              -2.7581784,
+              51.4841752
+            ],
+            [
+              -2.7581773,
+              51.4841844
+            ],
+            [
+              -2.7581742,
+              51.4841934
+            ],
+            [
+              -2.7581693,
+              51.4842021
+            ],
+            [
+              -2.7581627,
+              51.4842103
+            ],
+            [
+              -2.7581543,
+              51.484218
+            ],
+            [
+              -2.7581444,
+              51.4842248
+            ],
+            [
+              -2.7581332,
+              51.4842308
+            ],
+            [
+              -2.7581208,
+              51.4842359
+            ],
+            [
+              -2.7581075,
+              51.4842399
+            ],
+            [
+              -2.7580934,
+              51.4842428
+            ],
+            [
+              -2.7580788,
+              51.4842445
+            ],
+            [
+              -2.7580641,
+              51.484245
+            ],
+            [
+              -2.7580493,
+              51.4842443
+            ],
+            [
+              -2.7580348,
+              51.4842424
+            ],
+            [
+              -2.7580208,
+              51.4842393
+            ],
+            [
+              -2.7580076,
+              51.4842352
+            ],
+            [
+              -2.7579954,
+              51.48423
+            ],
+            [
+              -2.7579844,
+              51.4842238
+            ],
+            [
+              -2.7579747,
+              51.4842168
+            ],
+            [
+              -2.7579666,
+              51.4842091
+            ],
+            [
+              -2.7579602,
+              51.4842008
+            ],
+            [
+              -2.7579556,
+              51.484192
+            ],
+            [
+              -2.7579529,
+              51.4841829
+            ],
+            [
+              -2.7579521,
+              51.4841737
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "station",
+        "subtype": "platform",
+        "name": "Portishead Station Platform",
+        "summary": "Single-face terminal railway platform along the north side of the reinstated Portishead Branch Line.",
+        "details": "DCO drawing shows full ~125m platform envelope (5-car passive provision). Trains will be 3 carriages at first. The 2024 design adds a canopy, seating, ticket machines, a help point and information displays."
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -2.7573606,
+              51.4838334
+            ],
+            [
+              -2.7556545,
+              51.4834315
+            ],
+            [
+              -2.7556761,
+              51.4833957
+            ],
+            [
+              -2.7573822,
+              51.4837976
+            ],
+            [
+              -2.7573606,
+              51.4838334
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "station",
+        "subtype": "building",
+        "name": "Portishead Station Canopy & Hub",
+        "summary": "Station entrance hub adjacent to the platform and pedestrian forecourt.",
+        "details": "DCO plan 467470.BQ.04.20-102 depicts an enclosed station building with roof overhang, bin store, railway equipment cabinets, and GSM-R mast. The 2024 design (planning application 24/P/0474/DCW) replaces this with an open canopy, a timber-clad tower, glass windscreens and ticket machines. There are no toilets."
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -2.7573001,
+              51.4838912
+            ],
+            [
+              -2.7567527,
+              51.4837621
+            ],
+            [
+              -2.7567997,
+              51.4836871
+            ],
+            [
+              -2.7573471,
+              51.4838162
+            ],
+            [
+              -2.7573001,
+              51.4838912
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "station",
+        "subtype": "forecourt",
+        "name": "Station Forecourt & Pedestrian Plaza",
+        "summary": "Traffic-free feature-paved pedestrian plaza linking the station entrance directly to Car Park A, the Quays Avenue crossing, and the bus interchange.",
+        "details": "Protected from vehicular traffic by bollards along the Car Park A edge. Connects seamlessly to the controlled parallel crossing to Car Park B and the MetroBus-standard bus stops on Quays Avenue."
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -2.7578995,
+              51.4839225
+            ],
+            [
+              -2.757739,
+              51.4839328
+            ],
+            [
+              -2.7575553,
+              51.4839688
+            ],
+            [
+              -2.7573999,
+              51.4839449
+            ],
+            [
+              -2.7572863,
+              51.4838957
+            ],
+            [
+              -2.7573659,
+              51.4837878
+            ],
+            [
+              -2.7574486,
+              51.483774
+            ],
+            [
+              -2.7578454,
+              51.4838679
+            ],
+            [
+              -2.7578995,
+              51.4839225
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "parking",
+        "subtype": "car_park_a",
+        "name": "Station Car Park A (Main Forecourt Car Park)",
+        "summary": "Main station car park built on the former roundabout site, accessed from realigned Phoenix Way.",
+        "details": "DCO layout includes 54 standard spaces, 13 disabled spaces, 6 two-hour waiting spaces (north edge), dedicated Network Rail / Train Operating Company bays, a taxi rank / drop-off loop adjacent to the forecourt, and covered cycle parking for ~50 bikes. Used as a temporary site compound during 2026 construction works."
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -2.7577759,
+              51.4841984
+            ],
+            [
+              -2.7571553,
+              51.4843371
+            ],
+            [
+              -2.7570687,
+              51.4843166
+            ],
+            [
+              -2.7568756,
+              51.4843582
+            ],
+            [
+              -2.756692,
+              51.4843855
+            ],
+            [
+              -2.7566381,
+              51.4843196
+            ],
+            [
+              -2.7567374,
+              51.4841347
+            ],
+            [
+              -2.7568415,
+              51.4839299
+            ],
+            [
+              -2.7569533,
+              51.4838165
+            ],
+            [
+              -2.7572908,
+              51.4838957
+            ],
+            [
+              -2.7574045,
+              51.4839478
+            ],
+            [
+              -2.7575598,
+              51.4839716
+            ],
+            [
+              -2.7577344,
+              51.4839385
+            ],
+            [
+              -2.7577505,
+              51.4840699
+            ],
+            [
+              -2.7577759,
+              51.4841984
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "parking",
+        "subtype": "car_park_b",
+        "name": "Station Car Park B (Trackbed / Boulevard Car Park)",
+        "summary": "Long-stay station car park extending westwards along the historic railway trackbed toward Portbury Ditch and Waitrose.",
+        "details": "DCO layout provides 200 standard spaces, 6 disabled spaces, electric vehicle charging points, and a western turning head, accessed off Harbour Road opposite Harbour Road Trading Estate. (Note: the 2024 design has about 161 spaces in total across the station car parks, so the final layout may differ from this outline.) Used as a temporary site compound during construction."
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -2.7616004,
+              51.4848262
+            ],
+            [
+              -2.7615176,
+              51.4848485
+            ],
+            [
+              -2.7613765,
+              51.4847962
+            ],
+            [
+              -2.759743,
+              51.4844319
+            ],
+            [
+              -2.7597011,
+              51.4844745
+            ],
+            [
+              -2.7595369,
+              51.4844363
+            ],
+            [
+              -2.7595606,
+              51.4843851
+            ],
+            [
+              -2.7583788,
+              51.4841264
+            ],
+            [
+              -2.7585055,
+              51.4839446
+            ],
+            [
+              -2.7597235,
+              51.4842264
+            ],
+            [
+              -2.7598189,
+              51.4842783
+            ],
+            [
+              -2.7616759,
+              51.4846897
+            ],
+            [
+              -2.7617119,
+              51.4847299
+            ],
+            [
+              -2.7616004,
+              51.4848262
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "active_travel",
+        "subtype": "cycle_parking",
+        "name": "Covered Cycle Parking (~50 Spaces)",
+        "summary": "Sheltered cycle hub for approximately 50 bicycles next to the station forecourt and boulevard crossing.",
+        "details": "Positioned immediately off the new pedestrian/cycle boulevard and parallel crossings for direct, traffic-free bike access."
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -2.7577485,
+              51.4841926
+            ],
+            [
+              -2.7576474,
+              51.4842147
+            ],
+            [
+              -2.7576207,
+              51.4841632
+            ],
+            [
+              -2.7577219,
+              51.484141
+            ],
+            [
+              -2.7577485,
+              51.4841926
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "active_travel",
+        "subtype": "boulevard",
+        "name": "New Pedestrian & Cycle Boulevard",
+        "summary": "Tree-lined 3m–4m shared pedestrian and cycle promenade linking Portbury Ditch and Waitrose directly to Portishead Station.",
+        "details": "Upgrades the existing Portbury Ditch footbridge (with replacement parapet and 4m foot/cycleway), runs parallel to Car Park B with avenue tree planting, and connects via the controlled parallel crossing straight onto the Station Forecourt."
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -2.7621626,
+            51.4848926
+          ],
+          [
+            -2.7619255,
+            51.4848283
+          ],
+          [
+            -2.7616879,
+            51.4847954
+          ],
+          [
+            -2.7615312,
+            51.4848572
+          ],
+          [
+            -2.7609654,
+            51.4847308
+          ],
+          [
+            -2.7603267,
+            51.4845841
+          ],
+          [
+            -2.7596971,
+            51.484443
+          ],
+          [
+            -2.7595419,
+            51.4844078
+          ],
+          [
+            -2.7589579,
+            51.4842785
+          ],
+          [
+            -2.758415,
+            51.4841552
+          ],
+          [
+            -2.7582598,
+            51.4841199
+          ],
+          [
+            -2.7582408,
+            51.4840502
+          ],
+          [
+            -2.7580962,
+            51.4839351
+          ],
+          [
+            -2.7579464,
+            51.4838571
+          ],
+          [
+            -2.7578315,
+            51.4838792
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "active_travel",
+        "subtype": "cycleway",
+        "name": "Harbour Road 3m Shared Footway/Cycleway",
+        "summary": "Existing south-side Harbour Road footway widened to a 3m shared pedestrian and cycle route.",
+        "details": "Links Newfoundland Way and the northern retail area safely into the station boulevard and Car Park B."
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -2.760932,
+            51.4850901
+          ],
+          [
+            -2.7605597,
+            51.4848966
+          ],
+          [
+            -2.7601963,
+            51.4847145
+          ],
+          [
+            -2.7598871,
+            51.4845812
+          ],
+          [
+            -2.7596412,
+            51.4844969
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "active_travel",
+        "subtype": "footway",
+        "name": "Quays Avenue Upgraded 2m Footpath",
+        "summary": "Upgraded 2m-wide footpath along the western edge of Quays Avenue (existing hedge cut back).",
+        "details": "Provides continuous step-free pedestrian access from Sail Roundabout and Harbour Crescent directly to the station bus interchange and forecourt, including a 1:20 pedestrian ramp into the adjacent residential development."
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -2.760288,
+            51.481876
+          ],
+          [
+            -2.7597081,
+            51.4820549
+          ],
+          [
+            -2.7591541,
+            51.4823196
+          ],
+          [
+            -2.7585996,
+            51.4826242
+          ],
+          [
+            -2.7581832,
+            51.4828784
+          ],
+          [
+            -2.7579598,
+            51.4830938
+          ],
+          [
+            -2.7577899,
+            51.4834009
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "active_travel",
+        "subtype": "footbridge",
+        "name": "Proposed Trinity Primary School Footbridge",
+        "summary": "New accessible ramped pedestrian footbridge spanning the reopened Portishead railway line.",
+        "details": "Provides a safe grade-separated crossing between Trinity Primary School / Peartree Field (south) and Tansy Lane / Children's Playground (north), complete with dedicated bridge lighting."
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -2.7546573,
+            51.4830827
+          ],
+          [
+            -2.7545587,
+            51.4832305
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "active_travel",
+        "subtype": "footbridge_ramp",
+        "name": "Trinity Bridge Northern Accessible Ramp",
+        "summary": "Step-free approach ramps on the northern (Tansy Lane / Playground) side of Trinity Primary School footbridge.",
+        "details": "Connects into the proposed 2.5m wide footpath along the pedestrian desire line to the children's play park."
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -2.7548461,
+            51.4832951
+          ],
+          [
+            -2.7545633,
+            51.4832305
+          ],
+          [
+            -2.7537604,
+            51.4830427
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "active_travel",
+        "subtype": "footbridge_ramp",
+        "name": "Trinity Bridge Southern Accessible Ramp",
+        "summary": "Step-free approach ramps on the southern (Trinity Primary School / pond) side of the footbridge.",
+        "details": "Links the bridge span safely to existing footpaths beside the pond and Peartree Field."
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -2.7558125,
+            51.4832899
+          ],
+          [
+            -2.7551966,
+            51.4831489
+          ],
+          [
+            -2.7546573,
+            51.4830827
+          ],
+          [
+            -2.7543516,
+            51.4830123
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "active_travel",
+        "subtype": "footway",
+        "name": "2.5m Footpath to Playground & Tansy Lane",
+        "summary": "Proposed 2.5m wide footpath following the pedestrian desire line from Trinity Primary School bridge to the existing playground footpath.",
+        "details": "Routed to respect the 3m utility protection corridor either side of the 11kV HV cable and foul rising main."
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -2.7545587,
+            51.4832305
+          ],
+          [
+            -2.7544741,
+            51.4833583
+          ],
+          [
+            -2.7543854,
+            51.4834633
+          ],
+          [
+            -2.7540349,
+            51.4836123
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "active_travel",
+        "subtype": "footway",
+        "name": "Proposed 2.5m Footway (North of Track)",
+        "summary": "Proposed 2.5m wide pedestrian link westwards from Trinity Bridge toward The Cut and Tansy Lane.",
+        "details": "Connects residential paths north of the railway corridor."
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -2.7544741,
+            51.4833583
+          ],
+          [
+            -2.7551448,
+            51.483511
+          ],
+          [
+            -2.7553631,
+            51.4836037
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "landscaping",
+        "subtype": "parkland",
+        "name": "Proposed Landscape Area (Harbour Road)",
+        "summary": "New green landscaped parkland with tree planting between Harbour Road and the Station Boulevard.",
+        "details": "Buffers Car Park B from Harbour Road and frames the western approach into Portishead Station."
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -2.7614619,
+              51.4848938
+            ],
+            [
+              -2.7611795,
+              51.4850775
+            ],
+            [
+              -2.7610096,
+              51.4851078
+            ],
+            [
+              -2.7608274,
+              51.4850438
+            ],
+            [
+              -2.7601597,
+              51.4847114
+            ],
+            [
+              -2.7597371,
+              51.4845175
+            ],
+            [
+              -2.7597607,
+              51.4844748
+            ],
+            [
+              -2.7614808,
+              51.4848597
+            ],
+            [
+              -2.7614619,
+              51.4848938
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "landscaping",
+        "subtype": "suds",
+        "name": "Swale, French Drainage & Newt Habitat (Car Park B)",
+        "summary": "Amphibian-friendly sustainable drainage swale (a shallow grassy ditch) with tree line, scrub, and long grass connecting to Portbury Ditch.",
+        "details": "Provides surface water attenuation for Car Park B while creating a protected wildlife corridor and great crested newt habitat along the southern edge of the car park."
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -2.7618044,
+              51.4846734
+            ],
+            [
+              -2.7584738,
+              51.4839216
+            ],
+            [
+              -2.7585066,
+              51.4838733
+            ],
+            [
+              -2.7618327,
+              51.484628
+            ],
+            [
+              -2.7618044,
+              51.4846734
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "landscaping",
+        "subtype": "suds",
+        "name": "Station Drainage & Newt Habitat Planting",
+        "summary": "Area of long grass, scrub, and screen planting for newt habitat and sustainable urban drainage on the reclaimed old Quays Avenue corridor.",
+        "details": "Replaces the demolished southern section of Quays Avenue directly south of the station platform, paired with an under-road reptile tunnel beneath realigned Quays Avenue."
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -2.7577824,
+              51.4838047
+            ],
+            [
+              -2.7574173,
+              51.4837282
+            ],
+            [
+              -2.7568105,
+              51.4835902
+            ],
+            [
+              -2.7569314,
+              51.4834768
+            ],
+            [
+              -2.7572055,
+              51.4835185
+            ],
+            [
+              -2.757391,
+              51.483377
+            ],
+            [
+              -2.7576082,
+              51.4832586
+            ],
+            [
+              -2.7577034,
+              51.4833163
+            ],
+            [
+              -2.7576726,
+              51.4835215
+            ],
+            [
+              -2.7577248,
+              51.4836873
+            ],
+            [
+              -2.7577824,
+              51.4838047
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "ecology_infra",
+        "subtype": "acoustic_barrier",
+        "name": "Acoustic Barrier (Noise Fence)",
+        "summary": "Dedicated acoustic noise barrier installed along the railway boundary to protect adjacent residential areas.",
+        "details": "Runs along the southern boundary of the station platform and railway corridor adjoining Peartree Field and Galingale Way."
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -2.7576958,
+            51.4837756
+          ],
+          [
+            -2.7571119,
+            51.4836378
+          ],
+          [
+            -2.7561996,
+            51.4834207
+          ],
+          [
+            -2.7553328,
+            51.4832183
+          ],
+          [
+            -2.754685,
+            51.4830715
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "ecology_infra",
+        "subtype": "reptile_tunnel",
+        "name": "Reptile & Amphibian Tunnel",
+        "summary": "Purpose-built wildlife underpass beneath realigned Quays Avenue.",
+        "details": "Connects the newt habitat swale south of Car Park B to the station drainage area and scrub habitat east of Quays Avenue."
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -2.7579668,
+            51.4837317
+          ],
+          [
+            -2.7577421,
+            51.4837474
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "crossings",
+        "subtype": "crossing_stripe",
+        "name": "Controlled Parallel Crossing (Car Park to Station)",
+        "summary": "Signalised/controlled pedestrian and cycle crossing across realigned Quays Avenue directly linking Car Park B and the Boulevard to the Station Forecourt.",
+        "details": "Signalised/controlled pedestrian and cycle crossing across realigned Quays Avenue directly linking Car Park B and the Boulevard to the Station Forecourt."
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -2.7580015,
+            51.4838461
+          ],
+          [
+            -2.7578729,
+            51.4838681
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "poi",
+        "subtype": "crossing",
+        "name": "Controlled Parallel Crossing (Car Park to Station)",
+        "summary": "Signalised/controlled pedestrian and cycle crossing across realigned Quays Avenue directly linking Car Park B and the Boulevard to the Station Forecourt.",
+        "details": "Signalised/controlled pedestrian and cycle crossing across realigned Quays Avenue directly linking Car Park B and the Boulevard to the Station Forecourt."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -2.7579372,
+          51.4838571
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "crossings",
+        "subtype": "crossing_stripe",
+        "name": "Controlled Parallel Crossing (Harbour Road)",
+        "summary": "Controlled pedestrian and cycle crossing across Harbour Road immediately west of the relocated roundabout.",
+        "details": "Controlled pedestrian and cycle crossing across Harbour Road immediately west of the relocated roundabout."
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -2.7583789,
+            51.4842879
+          ],
+          [
+            -2.7584351,
+            51.4842112
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "poi",
+        "subtype": "crossing",
+        "name": "Controlled Parallel Crossing (Harbour Road)",
+        "summary": "Controlled pedestrian and cycle crossing across Harbour Road immediately west of the relocated roundabout.",
+        "details": "Controlled pedestrian and cycle crossing across Harbour Road immediately west of the relocated roundabout."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -2.758407,
+          51.4842499
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "crossings",
+        "subtype": "crossing_stripe",
+        "name": "Controlled Parallel Crossing (Phoenix Way)",
+        "summary": "Controlled pedestrian and cycle crossing across realigned Phoenix Way just east of the relocated roundabout.",
+        "details": "Controlled pedestrian and cycle crossing across realigned Phoenix Way just east of the relocated roundabout."
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -2.7577744,
+            51.4842897
+          ],
+          [
+            -2.7577254,
+            51.4842038
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "poi",
+        "subtype": "crossing",
+        "name": "Controlled Parallel Crossing (Phoenix Way)",
+        "summary": "Controlled pedestrian and cycle crossing across realigned Phoenix Way just east of the relocated roundabout.",
+        "details": "Controlled pedestrian and cycle crossing across realigned Phoenix Way just east of the relocated roundabout."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -2.7577503,
+          51.4842468
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "crossings",
+        "subtype": "crossing_stripe",
+        "name": "Pedestrian Priority Crossing (Trading Estate)",
+        "summary": "Continuous pedestrian priority crossing across the Harbour Road Trading Estate entrance.",
+        "details": "Continuous pedestrian priority crossing across the Harbour Road Trading Estate entrance."
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -2.7595946,
+            51.484548
+          ],
+          [
+            -2.7594943,
+            51.4845216
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "poi",
+        "subtype": "crossing",
+        "name": "Pedestrian Priority Crossing (Trading Estate)",
+        "summary": "Continuous pedestrian priority crossing across the Harbour Road Trading Estate entrance.",
+        "details": "Continuous pedestrian priority crossing across the Harbour Road Trading Estate entrance."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -2.7595444,
+          51.4845351
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "crossings",
+        "subtype": "crossing_stripe",
+        "name": "Uncontrolled Crossing (Car Park A Entrance)",
+        "summary": "Proposed uncontrolled pedestrian crossing across the vehicular entrance to Station Car Park A.",
+        "details": "Proposed uncontrolled pedestrian crossing across the vehicular entrance to Station Car Park A."
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -2.7570454,
+            51.4843393
+          ],
+          [
+            -2.7568753,
+            51.4843753
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "poi",
+        "subtype": "crossing",
+        "name": "Uncontrolled Crossing (Car Park A Entrance)",
+        "summary": "Proposed uncontrolled pedestrian crossing across the vehicular entrance to Station Car Park A.",
+        "details": "Proposed uncontrolled pedestrian crossing across the vehicular entrance to Station Car Park A."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -2.7569608,
+          51.484357
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "poi",
+        "subtype": "bus_stop",
+        "name": "New Bus Stop — Station Interchange (Southbound)",
+        "summary": "New on-street bus bay (built to MetroBus standard) on the west side of realigned Quays Avenue, steps from the station forecourt.",
+        "details": "New on-street bus bay (built to MetroBus standard) on the west side of realigned Quays Avenue, steps from the station forecourt."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -2.7579289,
+          51.4835289
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "poi",
+        "subtype": "bus_stop",
+        "name": "New Bus Stop — Station Interchange (Northbound)",
+        "summary": "New on-street bus bay (built to MetroBus standard) on the east side of realigned Quays Avenue serving town-centre and Bristol routes.",
+        "details": "New on-street bus bay (built to MetroBus standard) on the east side of realigned Quays Avenue serving town-centre and Bristol routes."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -2.7577689,
+          51.4835136
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "poi",
+        "subtype": "bus_stop",
+        "name": "Existing Phoenix Way Bus Stops (Retained)",
+        "summary": "Existing bus stops east of the Bridge over The Cut on Phoenix Way are retained unchanged.",
+        "details": "Existing bus stops east of the Bridge over The Cut on Phoenix Way are retained unchanged."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -2.755978,
+          51.4846349
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "poi",
+        "subtype": "bus_stop_removed",
+        "name": "Removed Bus Stop (Quays Avenue South)",
+        "summary": "Existing southbound bus stop near Galingale Way is removed and consolidated into the new station bus interchange.",
+        "details": "Existing southbound bus stop near Galingale Way is removed and consolidated into the new station bus interchange."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -2.7581342,
+          51.4827953
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "poi",
+        "subtype": "station_pin",
+        "name": "Portishead Station",
+        "summary": "New Portishead terminus on the reopened Portishead Branch Line (MetroWest Phase 1) with hourly trains to Bristol Temple Meads.",
+        "details": "Positioned directly across the former Quays Avenue carriageway. Includes platform canopy, ticket machines, help points, cycle hub, forecourt plaza, and direct interchange with buses and taxis."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -2.7570454,
+          51.4837857
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "poi",
+        "subtype": "taxi",
+        "name": "Taxi Rank & Drop-off Area",
+        "summary": "Dedicated taxi rank and kiss-and-ride drop-off bay inside Station Car Park A, immediately north of the station entrance.",
+        "details": "Accessed off realigned Phoenix Way via Car Park A entrance, separated from the pedestrian forecourt by bollards."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -2.7571342,
+          51.4839518
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "poi",
+        "subtype": "waiting",
+        "name": "2-Hour Waiting Spaces (6 Bays)",
+        "summary": "6 short-stay waiting bays (2-hour limit) along the northern edge of Car Park A near Phoenix Way.",
+        "details": "Designed for passenger pick-up/drop-off and short visits."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -2.7573858,
+          51.4842445
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "poi",
+        "subtype": "bridge",
+        "name": "Upgraded Portbury Ditch Footbridge",
+        "summary": "Existing pedestrian bridge over Portbury Ditch upgraded with a replacement parapet and 4m foot/cycleway.",
+        "details": "Connects the station boulevard directly westwards toward Waitrose and Portishead Marina."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -2.7619529,
+          51.4848342
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "poi",
+        "subtype": "bridge",
+        "name": "Existing Bridge over The Cut",
+        "summary": "Existing Phoenix Way road bridge over The Cut; realigned Phoenix Way ties cleanly into existing carriageway levels here.",
+        "details": "No structural replacement required; surface water drainage upgraded on approach."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -2.7561985,
+          51.4845935
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "poi",
+        "subtype": "bridge",
+        "name": "Trinity Primary School Footbridge",
+        "summary": "New fully accessible ramped footbridge spanning the reopened railway line.",
+        "details": "Links Trinity Primary School, Peartree Field, and the pond south of the tracks with Tansy Lane and the Children's Playground to the north."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -2.7546084,
+          51.4831566
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "poi",
+        "subtype": "construction",
+        "name": "Temporary Traffic Lights & Utilities Diversions Corridor",
+        "summary": "During construction: temporary traffic lights and utilities diversions operate around Quays Avenue, Harbour Road, and Phoenix Way.",
+        "details": "Source: WEST / North Somerset Council / Network Rail / GWR public works information board. Both Car Park A and Car Park B serve as temporary site compounds prior to final surfacing."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -2.7573752,
+          51.4843328
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "construction",
+        "subtype": "utilities",
+        "name": "Utilities Diversions Corridor",
+        "summary": "Major underground utility diversions (11kV power, gas, water, telecoms) required along Phoenix Way and old Quays Avenue.",
+        "details": "Diverting services out of the station footprint and former roundabout is a key enabling stage before permanent station construction."
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -2.7561342,
+            51.4846074
+          ],
+          [
+            -2.7566399,
+            51.4844908
+          ],
+          [
+            -2.7570373,
+            51.4842765
+          ],
+          [
+            -2.7572892,
+            51.4839927
+          ],
+          [
+            -2.7574494,
+            51.4837255
+          ],
+          [
+            -2.7577474,
+            51.483425
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "new_road",
+        "subtype": "roundabout",
+        "road_class": "tertiary",
+        "name": "New Harbour Road / Quays Avenue Roundabout",
+        "summary": "New smaller roundabout relocated ~70m west of the old roundabout, adjacent to Marina Healthcare Centre.",
+        "details": "3-arm roundabout (8m central island radius with overrun apron) connecting Harbour Road, realigned Phoenix Way, and realigned Quays Avenue. Frees up the former roundabout footprint for Station Car Park A and the station forecourt."
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -2.7578723,
+            51.4841732
+          ],
+          [
+            -2.7578734,
+            51.4841614
+          ],
+          [
+            -2.7578764,
+            51.4841498
+          ],
+          [
+            -2.7578812,
+            51.4841384
+          ],
+          [
+            -2.7578877,
+            51.4841273
+          ],
+          [
+            -2.757896,
+            51.4841167
+          ],
+          [
+            -2.7579059,
+            51.4841066
+          ],
+          [
+            -2.7579173,
+            51.4840972
+          ],
+          [
+            -2.7579302,
+            51.4840886
+          ],
+          [
+            -2.7579444,
+            51.4840807
+          ],
+          [
+            -2.7579597,
+            51.4840738
+          ],
+          [
+            -2.757976,
+            51.4840678
+          ],
+          [
+            -2.7579932,
+            51.4840629
+          ],
+          [
+            -2.7580111,
+            51.4840591
+          ],
+          [
+            -2.7580295,
+            51.4840563
+          ],
+          [
+            -2.7580483,
+            51.4840547
+          ],
+          [
+            -2.7580672,
+            51.4840542
+          ],
+          [
+            -2.7580861,
+            51.4840549
+          ],
+          [
+            -2.7581048,
+            51.4840568
+          ],
+          [
+            -2.7581231,
+            51.4840598
+          ],
+          [
+            -2.7581409,
+            51.4840639
+          ],
+          [
+            -2.7581579,
+            51.484069
+          ],
+          [
+            -2.7581741,
+            51.4840752
+          ],
+          [
+            -2.7581892,
+            51.4840823
+          ],
+          [
+            -2.7582031,
+            51.4840903
+          ],
+          [
+            -2.7582156,
+            51.4840991
+          ],
+          [
+            -2.7582268,
+            51.4841087
+          ],
+          [
+            -2.7582363,
+            51.4841189
+          ],
+          [
+            -2.7582442,
+            51.4841296
+          ],
+          [
+            -2.7582504,
+            51.4841407
+          ],
+          [
+            -2.7582549,
+            51.4841522
+          ],
+          [
+            -2.7582574,
+            51.4841639
+          ],
+          [
+            -2.7582582,
+            51.4841757
+          ],
+          [
+            -2.758257,
+            51.4841875
+          ],
+          [
+            -2.7582541,
+            51.4841991
+          ],
+          [
+            -2.7582493,
+            51.4842105
+          ],
+          [
+            -2.7582427,
+            51.4842216
+          ],
+          [
+            -2.7582345,
+            51.4842322
+          ],
+          [
+            -2.7582246,
+            51.4842423
+          ],
+          [
+            -2.7582131,
+            51.4842517
+          ],
+          [
+            -2.7582003,
+            51.4842603
+          ],
+          [
+            -2.7581861,
+            51.4842682
+          ],
+          [
+            -2.7581708,
+            51.4842751
+          ],
+          [
+            -2.7581544,
+            51.4842811
+          ],
+          [
+            -2.7581372,
+            51.484286
+          ],
+          [
+            -2.7581193,
+            51.4842899
+          ],
+          [
+            -2.7581009,
+            51.4842926
+          ],
+          [
+            -2.7580822,
+            51.4842942
+          ],
+          [
+            -2.7580632,
+            51.4842947
+          ],
+          [
+            -2.7580443,
+            51.484294
+          ],
+          [
+            -2.7580256,
+            51.4842921
+          ],
+          [
+            -2.7580073,
+            51.4842891
+          ],
+          [
+            -2.7579896,
+            51.4842851
+          ],
+          [
+            -2.7579725,
+            51.4842799
+          ],
+          [
+            -2.7579564,
+            51.4842737
+          ],
+          [
+            -2.7579413,
+            51.4842666
+          ],
+          [
+            -2.7579274,
+            51.4842586
+          ],
+          [
+            -2.7579148,
+            51.4842498
+          ],
+          [
+            -2.7579037,
+            51.4842402
+          ],
+          [
+            -2.7578941,
+            51.48423
+          ],
+          [
+            -2.7578862,
+            51.4842193
+          ],
+          [
+            -2.75788,
+            51.4842082
+          ],
+          [
+            -2.7578756,
+            51.4841967
+          ],
+          [
+            -2.757873,
+            51.484185
+          ],
+          [
+            -2.7578723,
+            51.4841732
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "new_road",
+        "subtype": "harbour_road",
+        "road_class": "tertiary",
+        "name": "Harbour Road",
+        "summary": "Harbour Road approach realigned into the relocated roundabout with a controlled parallel crossing and widened 3m footway/cycleway.",
+        "details": "Connects Waitrose, Lidl, Sainsbury's, Car Park B entrance, and Haven View cleanly into the relocated roundabout."
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -2.7610606,
+            51.4851791
+          ],
+          [
+            -2.760928,
+            51.485109
+          ],
+          [
+            -2.760807,
+            51.485033
+          ],
+          [
+            -2.760751,
+            51.485
+          ],
+          [
+            -2.760554,
+            51.484861
+          ],
+          [
+            -2.760314,
+            51.484711
+          ],
+          [
+            -2.760176,
+            51.484631
+          ],
+          [
+            -2.760014,
+            51.484562
+          ],
+          [
+            -2.759713,
+            51.48446
+          ],
+          [
+            -2.7595408,
+            51.484403
+          ],
+          [
+            -2.75914,
+            51.484337
+          ],
+          [
+            -2.7586034,
+            51.4842808
+          ],
+          [
+            -2.7584462,
+            51.484248
+          ],
+          [
+            -2.7582502,
+            51.4842088
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "new_road",
+        "subtype": "phoenix_way",
+        "road_class": "tertiary",
+        "name": "Phoenix Way (New Alignment)",
+        "summary": "Straightened new alignment for Phoenix Way connecting the relocated roundabout directly to the existing Bridge over The Cut.",
+        "details": "Replaces the curved northern approaches of the former roundabout, runs north of Station Car Park A with a new right-turn T-junction, and ties into existing carriageway levels at the Bridge over The Cut."
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -2.7578811,
+            51.4842104
+          ],
+          [
+            -2.7574993,
+            51.4842882
+          ],
+          [
+            -2.7569547,
+            51.4844032
+          ],
+          [
+            -2.7562943,
+            51.4844865
+          ],
+          [
+            -2.7560763,
+            51.4845389
+          ],
+          [
+            -2.7560381,
+            51.4845471
+          ],
+          [
+            -2.7558213,
+            51.4845938
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "new_road",
+        "subtype": "quays_avenue",
+        "road_class": "tertiary",
+        "name": "Quays Avenue (New Alignment)",
+        "summary": "Realigned Quays Avenue shifted westwards to clear the new railway station platform and forecourt.",
+        "details": "Exits south from the relocated roundabout with a controlled parallel crossing linking Car Park B to the station forecourt, an on-street MetroBus-standard bus interchange on both sides, an under-road reptile tunnel, and a realigned T-junction with Galingale Way."
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -2.7580304,
+            51.4840562
+          ],
+          [
+            -2.7579828,
+            51.4839387
+          ],
+          [
+            -2.7579379,
+            51.4838488
+          ],
+          [
+            -2.7578843,
+            51.4837299
+          ],
+          [
+            -2.75784,
+            51.4836025
+          ],
+          [
+            -2.7578143,
+            51.4834723
+          ],
+          [
+            -2.7578071,
+            51.483345
+          ],
+          [
+            -2.757765,
+            51.4832
+          ],
+          [
+            -2.757845,
+            51.483055
+          ],
+          [
+            -2.757935,
+            51.482935
+          ],
+          [
+            -2.758124,
+            51.482757
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "new_road",
+        "subtype": "quays_avenue_upgrade",
+        "road_class": "tertiary",
+        "name": "Quays Avenue (Carriageway Narrowing & Footpath Widening)",
+        "summary": "Running lanes narrowed from 3.5m to 3.3m (central right-turn lane stays 3.0m) with existing hedge cut back for a 2m footpath.",
+        "details": "Extends from Sail Roundabout (A369 Wyndham Way) past Conference Avenue to the Galingale Way tie-in. Replaces existing traffic island with a pedestrian island and removes the redundant southbound bus stop."
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -2.758124,
+            51.482757
+          ],
+          [
+            -2.7591036,
+            51.4821806
+          ],
+          [
+            -2.759535,
+            51.481951
+          ],
+          [
+            -2.760018,
+            51.481754
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "new_road",
+        "subtype": "junction",
+        "road_class": "minor",
+        "name": "Haven View Junction",
+        "summary": "Modified junction of Haven View onto Harbour Road with paved overrun area for turning vehicles.",
+        "details": "Retains the existing uncontrolled pedestrian crossing."
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -2.7586034,
+            51.4842808
+          ],
+          [
+            -2.75856,
+            51.484466
+          ],
+          [
+            -2.758554,
+            51.484491
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "new_road",
+        "subtype": "car_park_access",
+        "road_class": "minor",
+        "name": "Car Park A Access Junction",
+        "summary": "Primary vehicular access into Station Car Park A, taxi rank, and drop-off zone from realigned Phoenix Way.",
+        "details": "Features a central splitter island, uncontrolled pedestrian crossing, and 20 mph zone entry."
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -2.7569547,
+            51.4844032
+          ],
+          [
+            -2.756956,
+            51.4843223
+          ],
+          [
+            -2.7569945,
+            51.4842387
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "new_road",
+        "subtype": "car_park_access",
+        "road_class": "minor",
+        "name": "Car Park B Entrance Junction",
+        "summary": "New T-junction off Harbour Road providing vehicular access to Station Car Park B.",
+        "details": "Located directly opposite Harbour Road Trading Estate with a pedestrian priority crossing across the Trading Estate arm."
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -2.7595408,
+            51.484403
+          ],
+          [
+            -2.759595,
+            51.484275
+          ],
+          [
+            -2.759635,
+            51.48418
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "new_road",
+        "subtype": "junction",
+        "road_class": "minor",
+        "name": "Galingale Way Realigned Junction",
+        "summary": "Modified T-junction tying Galingale Way into the realigned Quays Avenue.",
+        "details": "Bollards prevent vehicle access onto the removed northern stub of old Quays Avenue while preserving pedestrian/cycle links."
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -2.757935,
+            51.482935
+          ],
+          [
+            -2.7578112,
+            51.4829416
+          ],
+          [
+            -2.757666,
+            51.482832
+          ],
+          [
+            -2.75737,
+            51.482634
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "old_road",
+        "subtype": "old_roundabout",
+        "road_class": "tertiary",
+        "name": "Former Harbour Road Roundabout (To Be Removed)",
+        "summary": "Existing large roundabout removed and replaced by a smaller roundabout ~70m to the west.",
+        "details": "The footprint of this former roundabout becomes the northern section of Station Car Park A and the straightened Phoenix Way carriageway."
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -2.7571336,
+            51.4842419
+          ],
+          [
+            -2.757097,
+            51.484192
+          ],
+          [
+            -2.7570482,
+            51.4841584
+          ],
+          [
+            -2.7569865,
+            51.4841344
+          ],
+          [
+            -2.7569077,
+            51.4841211
+          ],
+          [
+            -2.7568262,
+            51.4841234
+          ],
+          [
+            -2.7567498,
+            51.4841411
+          ],
+          [
+            -2.7566857,
+            51.4841725
+          ],
+          [
+            -2.7566757,
+            51.4843888
+          ],
+          [
+            -2.7567381,
+            51.484423
+          ],
+          [
+            -2.7568146,
+            51.4844434
+          ],
+          [
+            -2.7568881,
+            51.4844483
+          ],
+          [
+            -2.7569609,
+            51.4844403
+          ],
+          [
+            -2.7570273,
+            51.4844199
+          ],
+          [
+            -2.757082,
+            51.4843889
+          ],
+          [
+            -2.7571207,
+            51.4843497
+          ],
+          [
+            -2.7571418,
+            51.4842965
+          ],
+          [
+            -2.7571336,
+            51.4842419
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "old_road",
+        "subtype": "old_quays_avenue",
+        "road_class": "tertiary",
+        "name": "Former Quays Avenue Carriageway (To Be Removed)",
+        "summary": "Existing section of Quays Avenue removed because it cuts directly across the new railway station and platform.",
+        "details": "Bollards at Galingale Way close this section to vehicles. The land is reclaimed for the new station platform, station forecourt, and sustainable drainage / newt habitat planting."
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -2.758124,
+            51.482757
+          ],
+          [
+            -2.7578112,
+            51.4829416
+          ],
+          [
+            -2.757676,
+            51.483026
+          ],
+          [
+            -2.757575,
+            51.483089
+          ],
+          [
+            -2.757444,
+            51.483171
+          ],
+          [
+            -2.757203,
+            51.483347
+          ],
+          [
+            -2.757032,
+            51.483505
+          ],
+          [
+            -2.756869,
+            51.483725
+          ],
+          [
+            -2.756843,
+            51.483844
+          ],
+          [
+            -2.756911,
+            51.48402
+          ],
+          [
+            -2.756987,
+            51.484134
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "old_road",
+        "subtype": "old_harbour_road",
+        "road_class": "tertiary",
+        "name": "Former Harbour Road Approach (To Be Removed)",
+        "summary": "Existing straight section of Harbour Road leading into the old roundabout, replaced by the relocated roundabout and Car Park A.",
+        "details": "Replaced by the relocated roundabout ~70m west and the new Phoenix Way alignment."
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -2.7586034,
+            51.4842808
+          ],
+          [
+            -2.757932,
+            51.484248
+          ],
+          [
+            -2.757808,
+            51.484248
+          ],
+          [
+            -2.757576,
+            51.484249
+          ],
+          [
+            -2.757473,
+            51.484251
+          ],
+          [
+            -2.757251,
+            51.484217
+          ],
+          [
+            -2.757097,
+            51.484192
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "old_road",
+        "subtype": "old_phoenix_way",
+        "road_class": "tertiary",
+        "name": "Former Phoenix Way Roundabout Arms (To Be Realigned)",
+        "summary": "Existing flared arms of Phoenix Way at the old roundabout, straightened onto the new alignment.",
+        "details": "Realigned slightly northwards to connect cleanly to the relocated roundabout."
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -2.7568146,
+            51.4844434
+          ],
+          [
+            -2.7566559,
+            51.4844495
+          ],
+          [
+            -2.7565744,
+            51.4844568
+          ],
+          [
+            -2.7564503,
+            51.484468
+          ],
+          [
+            -2.7562943,
+            51.4844865
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "railway",
+        "subtype": "track",
+        "name": "Portishead Branch Line (MetroWest Phase 1)",
+        "summary": "Reopened single-track passenger railway connecting Portishead to Bristol Temple Meads (hourly service).",
+        "details": "Reinstated branch line terminating at Portishead Station buffer stops. Passenger trains expected in 2028."
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -2.7573129,
+            51.4837783
+          ],
+          [
+            -2.7567967,
+            51.4835749
+          ],
+          [
+            -2.7541613,
+            51.4830097
+          ],
+          [
+            -2.7515,
+            51.48244
+          ],
+          [
+            -2.7485,
+            51.481795
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "shop",
+        "subtype": "supermarket",
+        "name": "Waitrose",
+        "summary": "Waitrose supermarket on Harbour Road (~550m west of Portishead Station, linked via the new pedestrian/cycle boulevard & Portbury Ditch footbridge).",
+        "details": "Waitrose supermarket on Harbour Road (~550m west of Portishead Station, linked via the new pedestrian/cycle boulevard & Portbury Ditch footbridge)."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -2.765745,
+          51.485937
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "shop",
+        "subtype": "supermarket",
+        "name": "Lidl",
+        "summary": "Lidl supermarket on Harbour Road (~420m west of the relocated roundabout).",
+        "details": "Lidl supermarket on Harbour Road (~420m west of the relocated roundabout)."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -2.763486,
+          51.486002
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "shop",
+        "subtype": "food",
+        "name": "Subway",
+        "summary": "Subway on Harbour Road, adjacent to Lidl and The Posset Cup.",
+        "details": "Subway on Harbour Road, adjacent to Lidl and The Posset Cup."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -2.763016,
+          51.485999
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "shop",
+        "subtype": "food",
+        "name": "The Posset Cup",
+        "summary": "The Posset Cup (Wetherspoons) pub & restaurant on Harbour Road.",
+        "details": "The Posset Cup (Wetherspoons) pub & restaurant on Harbour Road."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -2.762699,
+          51.485819
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "shop",
+        "subtype": "shop",
+        "name": "Home Bargains",
+        "summary": "Home Bargains store on Harbour Road near Newfoundland Way.",
+        "details": "Home Bargains store on Harbour Road near Newfoundland Way."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -2.762435,
+          51.485582
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "shop",
+        "subtype": "shop",
+        "name": "Majestic Wine",
+        "summary": "Majestic Wine warehouse on Harbour Road near Portbury Ditch.",
+        "details": "Majestic Wine warehouse on Harbour Road near Portbury Ditch."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -2.762036,
+          51.485424
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "shop",
+        "subtype": "supermarket",
+        "name": "Sainsbury's",
+        "summary": "Sainsbury's supermarket directly south of Station Car Park B and the new pedestrian/cycle boulevard.",
+        "details": "Sainsbury's supermarket directly south of Station Car Park B and the new pedestrian/cycle boulevard."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -2.761181,
+          51.484043
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "shop",
+        "subtype": "food",
+        "name": "Cafe Marina",
+        "summary": "Cafe Marina on Harbour Road overlooking Portbury Ditch.",
+        "details": "Cafe Marina on Harbour Road overlooking Portbury Ditch."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -2.760749,
+          51.485224
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "shop",
+        "subtype": "shop",
+        "name": "B&M Home Store",
+        "summary": "B&M Home Store & Garden Centre at Wyndham Way Retail Park.",
+        "details": "B&M Home Store & Garden Centre at Wyndham Way Retail Park."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -2.764673,
+          51.483463
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "shop",
+        "subtype": "food",
+        "name": "McDonald's",
+        "summary": "McDonald's at Wyndham Way Retail Park.",
+        "details": "McDonald's at Wyndham Way Retail Park."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -2.76596,
+          51.484169
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "shop",
+        "subtype": "supermarket",
+        "name": "Aldi",
+        "summary": "Aldi supermarket on Wyndham Way.",
+        "details": "Aldi supermarket on Wyndham Way."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -2.766545,
+          51.483556
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "shop",
+        "subtype": "food",
+        "name": "Brewers Fayre",
+        "summary": "Brewers Fayre & Premier Inn by Sail Roundabout (A369 Wyndham Way / Quays Avenue).",
+        "details": "Brewers Fayre & Premier Inn by Sail Roundabout (A369 Wyndham Way / Quays Avenue)."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -2.761515,
+          51.481924
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "shop",
+        "subtype": "shop",
+        "name": "Screwfix",
+        "summary": "Screwfix trade counter on Harbour Road Trading Estate.",
+        "details": "Screwfix trade counter on Harbour Road Trading Estate."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -2.756612,
+          51.485903
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "shop",
+        "subtype": "health",
+        "name": "Marina Healthcare Centre",
+        "summary": "Marina Healthcare Centre (Harbourside Family Practice) immediately north of the relocated roundabout.",
+        "details": "Marina Healthcare Centre (Harbourside Family Practice) immediately north of the relocated roundabout."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -2.758144,
+          51.484467
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "shop",
+        "subtype": "school",
+        "name": "Trinity Primary School",
+        "summary": "Trinity Anglican-Methodist Primary School, connected across the railway via the new Trinity Primary School ramped footbridge.",
+        "details": "Trinity Anglican-Methodist Primary School, connected across the railway via the new Trinity Primary School ramped footbridge."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -2.752431,
+          51.483571
+        ]
+      }
+    }
+  ]
+}

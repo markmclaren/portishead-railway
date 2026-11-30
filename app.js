@@ -1,0 +1,1245 @@
+// Portishead Station & Road Layout Interactive Map
+// Vanilla ES Module using MapLibre GL JS + OpenFreeMap (zero React)
+
+// Browsers without <input type="checkbox" switch> support show an ordinary checkbox.
+
+const OPENFREEMAP_STYLES = {
+  positron: 'https://tiles.openfreemap.org/styles/positron',
+  liberty: 'https://tiles.openfreemap.org/styles/liberty',
+  bright: 'https://tiles.openfreemap.org/styles/bright',
+};
+
+const TOUR_VIEWS = {
+  overview: {
+    center: [-2.7592, 51.4841],
+    zoom: 15.55,
+    pitch: 0,
+    bearing: 0,
+    status: 'Full corridor: Waitrose, Lidl & Sainsbury\'s through Portishead Station to Trinity Bridge',
+  },
+  roundabout: {
+    center: [-2.7575, 51.48425],
+    zoom: 17.6,
+    pitch: 15,
+    bearing: 0,
+    featureName: 'New Harbour Road / Quays Avenue Roundabout',
+    status: 'Relocated roundabout (~70m west) & straightened Phoenix Way alignment',
+  },
+  station: {
+    center: [-2.7568, 51.4838],
+    zoom: 17.7,
+    pitch: 22,
+    bearing: 0,
+    featureName: 'Portishead Station',
+    status: 'New Portishead station, platform, forecourt & Car Park A on old roundabout site',
+  },
+  quays: {
+    center: [-2.75775, 51.4836],
+    zoom: 17.8,
+    pitch: 10,
+    bearing: 0,
+    featureName: 'Quays Avenue (New Alignment)',
+    status: 'Realigned Quays Ave with parallel crossing and MetroBus-standard bus interchange',
+  },
+  boulevard: {
+    center: [-2.7600, 51.48445],
+    zoom: 17.1,
+    pitch: 10,
+    bearing: 0,
+    featureName: 'New Pedestrian & Cycle Boulevard',
+    status: 'Car Park B along historic trackbed + tree-lined pedestrian/cycle boulevard to Waitrose',
+  },
+  south: {
+    center: [-2.7586, 51.48255],
+    zoom: 17.2,
+    pitch: 0,
+    bearing: 0,
+    featureName: 'Quays Avenue (Carriageway Narrowing & Footpath Widening)',
+    status: 'Quays Ave south: 3.3m running lanes, 2m footpath, Galingale Way tie-in',
+  },
+  trinity: {
+    center: [-2.7544, 51.48305],
+    zoom: 17.7,
+    pitch: 15,
+    bearing: 0,
+    featureName: 'Trinity Primary School Footbridge',
+    status: 'Accessible ramped footbridge over railway linking Peartree Field & Tansy Lane',
+  },
+};
+
+const LAYER_GROUPS = {
+  new_roads: [
+    'new-road-casing',
+    'new-road-fill',
+    'new-road-centerline',
+    'new-road-labels',
+  ],
+  old_roads: [
+    'old-road-casing',
+    'old-road-fill',
+  ],
+  station: [
+    'railway-bed',
+    'railway-ties',
+    'station-forecourt-fill',
+    'station-forecourt-outline',
+    'station-platform-fill',
+    'station-platform-outline',
+    'station-building-fill',
+    'station-building-outline',
+    'poi-station',
+  ],
+  parking: [
+    'parking-fill',
+    'parking-outline',
+    'parking-labels',
+  ],
+  active_travel: [
+    'boulevard-casing',
+    'boulevard-line',
+    'footbridge-casing',
+    'footbridge-line',
+    'cycle-parking-fill',
+    'crossings-bg',
+    'crossings-stripes',
+    'poi-active',
+  ],
+  landscaping: [
+    'landscaping-fill',
+    'landscaping-outline',
+    'ecology-acoustic',
+    'ecology-reptile',
+  ],
+  shops: [
+    'poi-shops',
+  ],
+  construction: [
+    'construction-utilities',
+    'poi-construction',
+  ],
+};
+
+const CATEGORY_LABELS = {
+  new_road: 'New Road Alignment',
+  new_road_detail: 'Highway Detail',
+  old_road: 'Removed Road Layout',
+  station: 'Station Infrastructure',
+  railway: 'Railway Line',
+  parking: 'Station Car Park',
+  active_travel: 'Walking & Cycling',
+  landscaping: 'Landscaping & SUDS',
+  ecology_infra: 'Ecology & Noise Mitigation',
+  crossings: 'Pedestrian & Cycle Crossing',
+  construction: 'Construction Works',
+  shop: 'Local Shop / Landmark',
+  poi: 'Key Feature',
+};
+
+const state = {
+  styleKey: 'positron',
+  styleGeneration: 0,
+  mode: 'compare',
+  tilted: false,
+  geojson: null,
+  layerVisibility: {
+    new_roads: true,
+    old_roads: true,
+    station: true,
+    parking: true,
+    active_travel: true,
+    landscaping: true,
+    shops: true,
+    construction: false,
+  },
+};
+
+// ==========================================================================
+// Crisp Canvas-Rendered SVG Map Icons (2x HiDPI)
+// ==========================================================================
+function loadSvgIcon(map, name, svgMarkup, size = 48) {
+  return new Promise((resolve) => {
+    if (map.hasImage(name)) {
+      resolve();
+      return;
+    }
+    const img = new Image(size, size);
+    const blob = new Blob([svgMarkup], { type: 'image/svg+xml;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, size, size);
+      URL.revokeObjectURL(url);
+      if (!map.hasImage(name)) {
+        map.addImage(name, ctx.getImageData(0, 0, size, size), { pixelRatio: 2 });
+      }
+      resolve();
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      resolve();
+    };
+    img.src = url;
+  });
+}
+
+async function registerMapIcons(map) {
+  const icons = {
+    'icon-station': `
+      <svg xmlns="http://www.w3.org/2000/svg" width="56" height="56" viewBox="0 0 56 56">
+        <circle cx="28" cy="28" r="24" fill="#c8102e" stroke="#ffffff" stroke-width="4"/>
+        <path d="M12 22h32M12 34h32M21 15l12 7-12 12 12 7" fill="none" stroke="#ffffff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>`,
+    'icon-bus': `
+      <svg xmlns="http://www.w3.org/2000/svg" width="44" height="44" viewBox="0 0 44 44">
+        <circle cx="22" cy="22" r="19" fill="#312e81" stroke="#ffffff" stroke-width="3.5"/>
+        <rect x="13" y="12" width="18" height="17" rx="3.5" fill="none" stroke="#ffffff" stroke-width="2.4"/>
+        <path d="M13 21h18M16 25.5h2M26 25.5h2M16 29v3M28 29v3" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round"/>
+      </svg>`,
+    'icon-bus-removed': `
+      <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 40 40">
+        <circle cx="20" cy="20" r="16" fill="#64748b" stroke="#ffffff" stroke-width="3"/>
+        <path d="M13 13l14 14M27 13L13 27" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>
+      </svg>`,
+    'icon-crossing': `
+      <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 40 40">
+        <circle cx="20" cy="20" r="16" fill="#0f766e" stroke="#ffffff" stroke-width="3"/>
+        <rect x="11" y="13" width="18" height="3.2" rx="1" fill="#ffffff"/>
+        <rect x="11" y="18.4" width="18" height="3.2" rx="1" fill="#ffffff"/>
+        <rect x="11" y="23.8" width="18" height="3.2" rx="1" fill="#ffffff"/>
+      </svg>`,
+    'icon-taxi': `
+      <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 40 40">
+        <circle cx="20" cy="20" r="16" fill="#b45309" stroke="#ffffff" stroke-width="3"/>
+        <text x="20" y="25" text-anchor="middle" font-family="system-ui,sans-serif" font-size="14" font-weight="800" fill="#ffffff">T</text>
+      </svg>`,
+    'icon-bridge': `
+      <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 40 40">
+        <circle cx="20" cy="20" r="16" fill="#0d9488" stroke="#ffffff" stroke-width="3"/>
+        <path d="M10 24c3-6 17-6 20 0M10 18h20" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round"/>
+      </svg>`,
+    'icon-works': `
+      <svg xmlns="http://www.w3.org/2000/svg" width="44" height="44" viewBox="0 0 44 44">
+        <polygon points="22,6 39,35 5,35" fill="#f59e0b" stroke="#78350f" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M22 17v8M22 29.5v1" stroke="#78350f" stroke-width="3" stroke-linecap="round"/>
+      </svg>`,
+    'icon-supermarket': `
+      <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 40 40">
+        <circle cx="20" cy="20" r="16" fill="#be185d" stroke="#ffffff" stroke-width="3"/>
+        <path d="M11 14h3l2 10h10l2-7H15" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="17.5" cy="27.5" r="1.6" fill="#ffffff"/>
+        <circle cx="24.5" cy="27.5" r="1.6" fill="#ffffff"/>
+      </svg>`,
+    'icon-shop': `
+      <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 40 40">
+        <circle cx="20" cy="20" r="16" fill="#db2777" stroke="#ffffff" stroke-width="3"/>
+        <path d="M13 17h14l-1.2 11H14.2L13 17zm3.5 0v-2a3.5 3.5 0 0 1 7 0v2" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>`,
+    'icon-food': `
+      <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 40 40">
+        <circle cx="20" cy="20" r="16" fill="#c2410c" stroke="#ffffff" stroke-width="3"/>
+        <path d="M15 12v7a2.5 2.5 0 0 0 2.5 2.5V28m-2.5-16v5m5-5v5m-2.5-5v5M25 12v16m0-16c2 2 2 6 0 8" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>`,
+    'icon-health': `
+      <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 40 40">
+        <circle cx="20" cy="20" r="16" fill="#0284c7" stroke="#ffffff" stroke-width="3"/>
+        <path d="M20 13v14M13 20h14" stroke="#ffffff" stroke-width="3.2" stroke-linecap="round"/>
+      </svg>`,
+    'icon-school': `
+      <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 40 40">
+        <circle cx="20" cy="20" r="16" fill="#4338ca" stroke="#ffffff" stroke-width="3"/>
+        <path d="M10 18l10-5 10 5-10 5-10-5zm4 2.5v5.5c2 1.8 10 1.8 12 0v-5.5" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>`,
+  };
+
+  await Promise.all(
+    Object.entries(icons).map(([id, svg]) => loadSvgIcon(map, id, svg, id === 'icon-station' ? 56 : 44))
+  );
+}
+
+// ==========================================================================
+// Map Initialization
+// ==========================================================================
+const map = new maplibregl.Map({
+  container: 'map',
+  style: OPENFREEMAP_STYLES[state.styleKey],
+  center: TOUR_VIEWS.overview.center,
+  zoom: TOUR_VIEWS.overview.zoom,
+  minZoom: 13.5,
+  maxZoom: 20,
+  attributionControl: true,
+});
+
+map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right');
+map.addControl(new maplibregl.ScaleControl({ maxWidth: 120, unit: 'metric' }), 'bottom-right');
+
+const popup = new maplibregl.Popup({
+  closeButton: true,
+  closeOnClick: true,
+  offset: 12,
+});
+
+// ==========================================================================
+// Add All GeoJSON Layers to MapLibre
+// ==========================================================================
+async function addCustomLayers(generation = state.styleGeneration) {
+  if (!state.geojson) return;
+  await registerMapIcons(map);
+  if (generation !== state.styleGeneration) return;
+
+  if (!map.getSource('portishead')) {
+    map.addSource('portishead', {
+      type: 'geojson',
+      data: state.geojson,
+    });
+  }
+
+  // Guard against duplicate layer insertion if already mounted on this style
+  if (map.getLayer('landscaping-fill')) {
+    syncLayerVisibility();
+    syncModeOpacities();
+    return;
+  }
+
+  // 1. Landscaping, SUDS & Newt Habitat (bottom-most custom layer)
+  map.addLayer({
+    id: 'landscaping-fill',
+    type: 'fill',
+    source: 'portishead',
+    filter: ['==', ['get', 'category'], 'landscaping'],
+    paint: {
+      'fill-color': [
+        'match', ['get', 'subtype'],
+        'suds', '#22c55e',
+        'roundabout_island', '#4ade80',
+        '#86efac',
+      ],
+      'fill-opacity': [
+        'match', ['get', 'subtype'],
+        'roundabout_island', 0.9,
+        0.38,
+      ],
+    },
+  });
+
+  map.addLayer({
+    id: 'landscaping-outline',
+    type: 'line',
+    source: 'portishead',
+    filter: ['==', ['get', 'category'], 'landscaping'],
+    paint: {
+      'line-color': '#15803d',
+      'line-width': 1.5,
+      'line-opacity': 0.75,
+    },
+  });
+
+  // 2. Station Car Parks A & B
+  map.addLayer({
+    id: 'parking-fill',
+    type: 'fill',
+    source: 'portishead',
+    filter: ['==', ['get', 'category'], 'parking'],
+    paint: {
+      'fill-color': [
+        'match', ['get', 'subtype'],
+        'car_park_a', '#8b7bb8',
+        '#9f92c6',
+      ],
+      'fill-opacity': 0.65,
+    },
+  });
+
+  map.addLayer({
+    id: 'parking-outline',
+    type: 'line',
+    source: 'portishead',
+    filter: ['==', ['get', 'category'], 'parking'],
+    paint: {
+      'line-color': '#5b4c88',
+      'line-width': 1.8,
+    },
+  });
+
+  // 3. Old / Removed Road Layout (Blue, matched to OpenFreeMap tertiary road width)
+  map.addLayer({
+    id: 'old-road-casing',
+    type: 'line',
+    source: 'portishead',
+    filter: ['==', ['get', 'category'], 'old_road'],
+    layout: {
+      'line-cap': 'round',
+      'line-join': 'round',
+    },
+    paint: {
+      'line-color': '#1d4ed8',
+      'line-width': ['interpolate', ['exponential', 1.2], ['zoom'], 8, 1.6, 20, 17],
+      'line-opacity': 0.8,
+    },
+  });
+
+  map.addLayer({
+    id: 'old-road-fill',
+    type: 'line',
+    source: 'portishead',
+    filter: ['==', ['get', 'category'], 'old_road'],
+    layout: {
+      'line-cap': 'round',
+      'line-join': 'round',
+    },
+    paint: {
+      'line-color': '#60a5fa',
+      'line-width': ['interpolate', ['exponential', 1.2], ['zoom'], 6.5, 0, 8, 0.6, 20, 13],
+      'line-dasharray': [2.5, 1.5],
+      'line-opacity': 0.85,
+    },
+  });
+
+  // 4. New Road Alignment (Orange, matched directly to OpenFreeMap tertiary & minor road widths)
+  map.addLayer({
+    id: 'new-road-casing',
+    type: 'line',
+    source: 'portishead',
+    filter: ['==', ['get', 'category'], 'new_road'],
+    layout: {
+      'line-cap': 'round',
+      'line-join': 'round',
+    },
+    paint: {
+      'line-color': '#9a3412',
+      'line-width': [
+        'interpolate', ['exponential', 1.2], ['zoom'],
+        13, ['case', ['==', ['get', 'road_class'], 'minor'], 1.5, 3.2],
+        15, ['case', ['==', ['get', 'road_class'], 'minor'], 4.5, 5.8],
+        17, ['case', ['==', ['get', 'road_class'], 'minor'], 7.5, 9.5],
+        20, ['case', ['==', ['get', 'road_class'], 'minor'], 15, 17],
+      ],
+    },
+  });
+
+  map.addLayer({
+    id: 'new-road-fill',
+    type: 'line',
+    source: 'portishead',
+    filter: ['==', ['get', 'category'], 'new_road'],
+    layout: {
+      'line-cap': 'round',
+      'line-join': 'round',
+    },
+    paint: {
+      'line-color': [
+        'match', ['get', 'subtype'],
+        'quays_avenue_upgrade', '#f59e0b',
+        '#ea6d1f',
+      ],
+      'line-width': [
+        'interpolate', ['exponential', 1.2], ['zoom'],
+        13, ['case', ['==', ['get', 'road_class'], 'minor'], 0.8, 2.0],
+        15, ['case', ['==', ['get', 'road_class'], 'minor'], 3.0, 4.2],
+        17, ['case', ['==', ['get', 'road_class'], 'minor'], 5.5, 7.2],
+        20, ['case', ['==', ['get', 'road_class'], 'minor'], 11.5, 13],
+      ],
+    },
+  });
+
+  map.addLayer({
+    id: 'new-road-centerline',
+    type: 'line',
+    source: 'portishead',
+    filter: ['all',
+      ['==', ['get', 'category'], 'new_road'],
+      ['==', ['get', 'road_class'], 'tertiary'],
+    ],
+    minzoom: 16.2,
+    paint: {
+      'line-color': '#ffffff',
+      'line-width': ['interpolate', ['linear'], ['zoom'], 16.2, 0.8, 19, 1.6],
+      'line-dasharray': [3, 3],
+      'line-opacity': 0.85,
+    },
+  });
+
+  // 5. Station Forecourt, Railway Track, Platform & Canopy/Building
+  map.addLayer({
+    id: 'station-forecourt-fill',
+    type: 'fill',
+    source: 'portishead',
+    filter: ['all', ['==', ['get', 'category'], 'station'], ['==', ['get', 'subtype'], 'forecourt']],
+    paint: {
+      'fill-color': '#f5d08a',
+      'fill-opacity': 0.85,
+    },
+  });
+
+  map.addLayer({
+    id: 'station-forecourt-outline',
+    type: 'line',
+    source: 'portishead',
+    filter: ['all', ['==', ['get', 'category'], 'station'], ['==', ['get', 'subtype'], 'forecourt']],
+    paint: {
+      'line-color': '#b45309',
+      'line-width': 1.6,
+    },
+  });
+
+  map.addLayer({
+    id: 'railway-bed',
+    type: 'line',
+    source: 'portishead',
+    filter: ['==', ['get', 'category'], 'railway'],
+    paint: {
+      'line-color': '#0f172a',
+      'line-width': ['interpolate', ['linear'], ['zoom'], 14, 3, 18, 7],
+    },
+  });
+
+  map.addLayer({
+    id: 'railway-ties',
+    type: 'line',
+    source: 'portishead',
+    filter: ['==', ['get', 'category'], 'railway'],
+    paint: {
+      'line-color': '#f8fafc',
+      'line-width': ['interpolate', ['linear'], ['zoom'], 14, 1.4, 18, 3.6],
+      'line-dasharray': [1, 2.2],
+    },
+  });
+
+  map.addLayer({
+    id: 'station-platform-fill',
+    type: 'fill',
+    source: 'portishead',
+    filter: ['all', ['==', ['get', 'category'], 'station'], ['==', ['get', 'subtype'], 'platform']],
+    paint: {
+      'fill-color': '#334155',
+      'fill-opacity': 0.95,
+    },
+  });
+
+  map.addLayer({
+    id: 'station-platform-outline',
+    type: 'line',
+    source: 'portishead',
+    filter: ['all', ['==', ['get', 'category'], 'station'], ['==', ['get', 'subtype'], 'platform']],
+    paint: {
+      'line-color': '#f59e0b',
+      'line-width': 2,
+    },
+  });
+
+  map.addLayer({
+    id: 'station-building-fill',
+    type: 'fill',
+    source: 'portishead',
+    filter: ['all', ['==', ['get', 'category'], 'station'], ['==', ['get', 'subtype'], 'building']],
+    paint: {
+      'fill-color': '#0f172a',
+      'fill-opacity': 0.95,
+    },
+  });
+
+  map.addLayer({
+    id: 'station-building-outline',
+    type: 'line',
+    source: 'portishead',
+    filter: ['all', ['==', ['get', 'category'], 'station'], ['==', ['get', 'subtype'], 'building']],
+    paint: {
+      'line-color': '#fbbf24',
+      'line-width': 2.4,
+    },
+  });
+
+  // 6. Active Travel: Boulevard, Cycleways, Crossings & Trinity Footbridge
+  map.addLayer({
+    id: 'cycle-parking-fill',
+    type: 'fill',
+    source: 'portishead',
+    filter: ['all', ['==', ['get', 'category'], 'active_travel'], ['==', ['get', 'subtype'], 'cycle_parking']],
+    paint: {
+      'fill-color': '#0d9488',
+      'fill-opacity': 0.85,
+      'fill-outline-color': '#ffffff',
+    },
+  });
+
+  map.addLayer({
+    id: 'boulevard-casing',
+    type: 'line',
+    source: 'portishead',
+    filter: ['all',
+      ['==', ['get', 'category'], 'active_travel'],
+      ['in', ['get', 'subtype'], ['literal', ['boulevard', 'cycleway', 'footway']]],
+    ],
+    layout: { 'line-cap': 'round', 'line-join': 'round' },
+    paint: {
+      'line-color': '#ffffff',
+      'line-width': ['interpolate', ['linear'], ['zoom'], 15, 4.5, 18, 9],
+      'line-opacity': 0.9,
+    },
+  });
+
+  map.addLayer({
+    id: 'boulevard-line',
+    type: 'line',
+    source: 'portishead',
+    filter: ['all',
+      ['==', ['get', 'category'], 'active_travel'],
+      ['in', ['get', 'subtype'], ['literal', ['boulevard', 'cycleway', 'footway']]],
+    ],
+    layout: { 'line-cap': 'round', 'line-join': 'round' },
+    paint: {
+      'line-color': [
+        'match', ['get', 'subtype'],
+        'boulevard', '#0d9488',
+        'cycleway', '#14b8a6',
+        '#0f766e',
+      ],
+      'line-width': ['interpolate', ['linear'], ['zoom'], 15, 2.5, 18, 5.5],
+      'line-dasharray': [2.2, 1.4],
+    },
+  });
+
+  map.addLayer({
+    id: 'footbridge-casing',
+    type: 'line',
+    source: 'portishead',
+    filter: ['all',
+      ['==', ['get', 'category'], 'active_travel'],
+      ['in', ['get', 'subtype'], ['literal', ['footbridge', 'footbridge_ramp']]],
+    ],
+    layout: { 'line-cap': 'square' },
+    paint: {
+      'line-color': '#0f172a',
+      'line-width': ['interpolate', ['linear'], ['zoom'], 15, 5, 18, 10],
+    },
+  });
+
+  map.addLayer({
+    id: 'footbridge-line',
+    type: 'line',
+    source: 'portishead',
+    filter: ['all',
+      ['==', ['get', 'category'], 'active_travel'],
+      ['in', ['get', 'subtype'], ['literal', ['footbridge', 'footbridge_ramp']]],
+    ],
+    layout: { 'line-cap': 'square' },
+    paint: {
+      'line-color': '#2dd4bf',
+      'line-width': ['interpolate', ['linear'], ['zoom'], 15, 3, 18, 6.5],
+    },
+  });
+
+  // Zebra / Controlled Parallel Crossings
+  map.addLayer({
+    id: 'crossings-bg',
+    type: 'line',
+    source: 'portishead',
+    filter: ['==', ['get', 'category'], 'crossings'],
+    paint: {
+      'line-color': '#1e293b',
+      'line-width': ['interpolate', ['linear'], ['zoom'], 15, 3.5, 18, 7],
+    },
+  });
+
+  map.addLayer({
+    id: 'crossings-stripes',
+    type: 'line',
+    source: 'portishead',
+    filter: ['==', ['get', 'category'], 'crossings'],
+    paint: {
+      'line-color': '#ffffff',
+      'line-width': ['interpolate', ['linear'], ['zoom'], 15, 2.5, 18, 5.2],
+      'line-dasharray': [0.8, 0.8],
+    },
+  });
+
+  // 7. Ecology & Noise Mitigation (Acoustic Barrier & Reptile Tunnel)
+  map.addLayer({
+    id: 'ecology-acoustic',
+    type: 'line',
+    source: 'portishead',
+    filter: ['all', ['==', ['get', 'category'], 'ecology_infra'], ['==', ['get', 'subtype'], 'acoustic_barrier']],
+    paint: {
+      'line-color': '#dc2626',
+      'line-width': ['interpolate', ['linear'], ['zoom'], 15, 2, 18, 3.5],
+      'line-dasharray': [2, 1.5],
+    },
+  });
+
+  map.addLayer({
+    id: 'ecology-reptile',
+    type: 'line',
+    source: 'portishead',
+    filter: ['all', ['==', ['get', 'category'], 'ecology_infra'], ['==', ['get', 'subtype'], 'reptile_tunnel']],
+    paint: {
+      'line-color': '#16a34a',
+      'line-width': 4,
+      'line-dasharray': [1, 1],
+    },
+  });
+
+  // 8. Construction Phase Layer (Utilities Diversions)
+  map.addLayer({
+    id: 'construction-utilities',
+    type: 'line',
+    source: 'portishead',
+    filter: ['==', ['get', 'category'], 'construction'],
+    layout: { 'line-cap': 'round' },
+    paint: {
+      'line-color': '#d97706',
+      'line-width': 4.5,
+      'line-dasharray': [2, 2],
+    },
+  });
+
+  // 9. Labels & Crisp Custom POI Icons
+  map.addLayer({
+    id: 'new-road-labels',
+    type: 'symbol',
+    source: 'portishead',
+    filter: ['all',
+      ['==', ['get', 'category'], 'new_road'],
+      ['==', ['get', 'road_class'], 'tertiary'],
+      ['!=', ['get', 'subtype'], 'roundabout'],
+    ],
+    layout: {
+      'symbol-placement': 'line',
+      'text-field': ['get', 'name'],
+      'text-size': ['interpolate', ['linear'], ['zoom'], 15, 10.5, 18, 12.5],
+      'text-font': ['Noto Sans Bold'],
+      'text-max-angle': 30,
+      'symbol-spacing': 260,
+    },
+    paint: {
+      'text-color': '#ffffff',
+      'text-halo-color': '#7c2d12',
+      'text-halo-width': 2,
+    },
+  });
+
+  map.addLayer({
+    id: 'parking-labels',
+    type: 'symbol',
+    source: 'portishead',
+    filter: ['==', ['get', 'category'], 'parking'],
+    layout: {
+      'text-field': [
+        'match', ['get', 'subtype'],
+        'car_park_a', 'Station Car Park A\n(Forecourt & Drop-off)',
+        'Station Car Park B\n(Trackbed Corridor)',
+      ],
+      'text-size': ['interpolate', ['linear'], ['zoom'], 15, 10, 17.5, 12.5],
+      'text-font': ['Noto Sans Bold'],
+      'text-justify': 'center',
+    },
+    paint: {
+      'text-color': '#2e1065',
+      'text-halo-color': '#ffffff',
+      'text-halo-width': 2,
+    },
+  });
+
+  map.addLayer({
+    id: 'poi-station',
+    type: 'symbol',
+    source: 'portishead',
+    filter: ['all', ['==', ['get', 'category'], 'poi'], ['==', ['get', 'subtype'], 'station_pin']],
+    layout: {
+      'icon-image': 'icon-station',
+      'icon-size': 0.95,
+      'icon-allow-overlap': true,
+      'text-field': 'Portishead Station',
+      'text-font': ['Noto Sans Bold'],
+      'text-size': 13,
+      'text-offset': [0, 1.75],
+      'text-anchor': 'top',
+      'text-allow-overlap': true,
+    },
+    paint: {
+      'text-color': '#0f172a',
+      'text-halo-color': '#ffffff',
+      'text-halo-width': 2.2,
+    },
+  });
+
+  map.addLayer({
+    id: 'poi-active',
+    type: 'symbol',
+    source: 'portishead',
+    filter: ['all',
+      ['==', ['get', 'category'], 'poi'],
+      ['in', ['get', 'subtype'], ['literal', ['bus_stop', 'bus_stop_removed', 'crossing', 'taxi', 'bridge']]],
+    ],
+    minzoom: 15.6,
+    layout: {
+      'icon-image': [
+        'match', ['get', 'subtype'],
+        'bus_stop', 'icon-bus',
+        'bus_stop_removed', 'icon-bus-removed',
+        'crossing', 'icon-crossing',
+        'taxi', 'icon-taxi',
+        'bridge', 'icon-bridge',
+        'icon-crossing',
+      ],
+      'icon-size': ['interpolate', ['linear'], ['zoom'], 15.6, 0.58, 18, 0.85],
+      'icon-allow-overlap': true,
+      'text-field': [
+        'step', ['zoom'], '',
+        17.1, ['get', 'name'],
+      ],
+      'text-font': ['Noto Sans Regular'],
+      'text-size': 10.5,
+      'text-offset': [0, 1.4],
+      'text-anchor': 'top',
+      'text-max-width': 12,
+    },
+    paint: {
+      'text-color': '#0f172a',
+      'text-halo-color': '#ffffff',
+      'text-halo-width': 1.8,
+    },
+  });
+
+  map.addLayer({
+    id: 'poi-shops',
+    type: 'symbol',
+    source: 'portishead',
+    filter: ['==', ['get', 'category'], 'shop'],
+    minzoom: 14.3,
+    layout: {
+      'icon-image': [
+        'match', ['get', 'subtype'],
+        'supermarket', 'icon-supermarket',
+        'food', 'icon-food',
+        'health', 'icon-health',
+        'school', 'icon-school',
+        'icon-shop',
+      ],
+      'icon-size': ['interpolate', ['linear'], ['zoom'], 14.5, 0.55, 17.5, 0.82],
+      'icon-allow-overlap': true,
+      'text-field': ['get', 'name'],
+      'text-font': ['Noto Sans Bold'],
+      'text-size': ['interpolate', ['linear'], ['zoom'], 14.5, 10, 17.5, 12],
+      'text-offset': [0, 1.35],
+      'text-anchor': 'top',
+      'text-max-width': 11,
+      'text-optional': false,
+    },
+    paint: {
+      'text-color': [
+        'match', ['get', 'subtype'],
+        'health', '#0369a1',
+        'school', '#3730a3',
+        'food', '#9a3412',
+        '#831843',
+      ],
+      'text-halo-color': '#ffffff',
+      'text-halo-width': 2.2,
+    },
+  });
+
+  map.addLayer({
+    id: 'poi-construction',
+    type: 'symbol',
+    source: 'portishead',
+    filter: ['all', ['==', ['get', 'category'], 'poi'], ['==', ['get', 'subtype'], 'construction']],
+    layout: {
+      'icon-image': 'icon-works',
+      'icon-size': 0.9,
+      'icon-allow-overlap': true,
+      'text-field': 'Temporary Traffic Lights &\nUtilities Diversions',
+      'text-font': ['Noto Sans Bold'],
+      'text-size': 11.5,
+      'text-offset': [0, 1.5],
+      'text-anchor': 'top',
+    },
+    paint: {
+      'text-color': '#78350f',
+      'text-halo-color': '#fef3c7',
+      'text-halo-width': 2,
+    },
+  });
+
+  syncLayerVisibility();
+  syncModeOpacities();
+  bindFeatureInteractions();
+}
+
+function syncModeOpacities() {
+  if (state.mode === 'future') {
+    if (map.getLayer('parking-fill')) map.setPaintProperty('parking-fill', 'fill-opacity', 0.92);
+    if (map.getLayer('landscaping-fill')) {
+      map.setPaintProperty('landscaping-fill', 'fill-opacity', [
+        'match', ['get', 'subtype'], 'roundabout_island', 0.96, 0.78,
+      ]);
+    }
+  } else {
+    if (map.getLayer('parking-fill')) map.setPaintProperty('parking-fill', 'fill-opacity', 0.65);
+    if (map.getLayer('landscaping-fill')) {
+      map.setPaintProperty('landscaping-fill', 'fill-opacity', [
+        'match', ['get', 'subtype'], 'roundabout_island', 0.92, 0.45,
+      ]);
+    }
+  }
+}
+
+// ==========================================================================
+// Layer Visibility & Mode Management
+// ==========================================================================
+function syncLayerVisibility() {
+  for (const [groupKey, layerIds] of Object.entries(LAYER_GROUPS)) {
+    const visible = state.layerVisibility[groupKey] ? 'visible' : 'none';
+    for (const layerId of layerIds) {
+      if (map.getLayer(layerId)) {
+        map.setLayoutProperty(layerId, 'visibility', visible);
+      }
+    }
+  }
+}
+
+function setToggleInputsFromState() {
+  document.querySelectorAll('input[data-layer-group]').forEach((input) => {
+    const group = input.dataset.layerGroup;
+    input.checked = Boolean(state.layerVisibility[group]);
+  });
+}
+
+function applyMode(mode) {
+  state.mode = mode;
+  document.querySelectorAll('.mode-btn').forEach((btn) => {
+    const active = btn.dataset.mode === mode;
+    btn.classList.toggle('is-active', active);
+    btn.setAttribute('aria-pressed', String(active));
+  });
+
+  if (mode === 'compare') {
+    state.layerVisibility.new_roads = true;
+    state.layerVisibility.old_roads = true;
+    state.layerVisibility.station = true;
+    state.layerVisibility.parking = true;
+    state.layerVisibility.active_travel = true;
+    state.layerVisibility.landscaping = true;
+    state.layerVisibility.construction = false;
+    setStatus('Showing before & after comparison · Click any feature for details');
+  } else if (mode === 'future') {
+    state.layerVisibility.new_roads = true;
+    state.layerVisibility.old_roads = false;
+    state.layerVisibility.station = true;
+    state.layerVisibility.parking = true;
+    state.layerVisibility.active_travel = true;
+    state.layerVisibility.landscaping = true;
+    state.layerVisibility.construction = false;
+    setStatus('Showing completed future station & road layout');
+  } else if (mode === 'construction') {
+    state.layerVisibility.new_roads = true;
+    state.layerVisibility.old_roads = true;
+    state.layerVisibility.station = true;
+    state.layerVisibility.parking = true;
+    state.layerVisibility.active_travel = false;
+    state.layerVisibility.landscaping = false;
+    state.layerVisibility.construction = true;
+    setStatus('Showing construction works: utility diversions, site compounds & road realignment');
+  }
+
+  setToggleInputsFromState();
+  syncLayerVisibility();
+  syncModeOpacities();
+}
+
+// ==========================================================================
+// Interactive Popups & Hover Feedback
+// ==========================================================================
+const INTERACTIVE_LAYERS = [
+  'poi-station',
+  'poi-shops',
+  'poi-active',
+  'poi-construction',
+  'station-building-fill',
+  'station-platform-fill',
+  'station-forecourt-fill',
+  'new-road-casing',
+  'new-road-fill',
+  'old-road-casing',
+  'old-road-fill',
+  'parking-fill',
+  'boulevard-line',
+  'footbridge-line',
+  'crossings-bg',
+  'railway-bed',
+  'landscaping-fill',
+  'ecology-acoustic',
+  'ecology-reptile',
+  'construction-utilities',
+];
+
+let interactionsBound = false;
+
+function openFeaturePopup(feature, lngLat) {
+  const props = feature.properties || {};
+  const badge = CATEGORY_LABELS[props.category] || 'Layout Feature';
+  const title = props.name || 'Portishead Layout Feature';
+  const summary = props.summary || '';
+  const details = props.details && props.details !== summary ? props.details : '';
+
+  const container = document.createElement('div');
+
+  const badgeEl = document.createElement('span');
+  badgeEl.className = 'popup-badge';
+  badgeEl.textContent = badge;
+  container.appendChild(badgeEl);
+
+  const titleEl = document.createElement('h3');
+  titleEl.className = 'popup-title';
+  titleEl.textContent = title;
+  container.appendChild(titleEl);
+
+  if (summary) {
+    const sumEl = document.createElement('p');
+    sumEl.className = 'popup-summary';
+    sumEl.textContent = summary;
+    container.appendChild(sumEl);
+  }
+
+  if (details) {
+    const detEl = document.createElement('p');
+    detEl.className = 'popup-details';
+    detEl.textContent = details;
+    container.appendChild(detEl);
+  }
+
+  popup.setLngLat(lngLat).setDOMContent(container).addTo(map);
+}
+
+function bindFeatureInteractions() {
+  if (interactionsBound) return;
+  interactionsBound = true;
+
+  map.on('mousemove', (e) => {
+    const activeIds = INTERACTIVE_LAYERS.filter((id) => map.getLayer(id));
+    const hits = map.queryRenderedFeatures(e.point, { layers: activeIds });
+    if (hits.length > 0) {
+      map.getCanvas().style.cursor = 'pointer';
+      const name = hits[0].properties?.name;
+      if (name) setStatus(name);
+    } else {
+      map.getCanvas().style.cursor = '';
+    }
+  });
+
+  map.on('click', (e) => {
+    const activeIds = INTERACTIVE_LAYERS.filter((id) => map.getLayer(id));
+    const hits = map.queryRenderedFeatures(e.point, { layers: activeIds });
+    if (hits.length > 0) {
+      openFeaturePopup(hits[0], e.lngLat);
+    }
+  });
+}
+
+function setStatus(text) {
+  const el = document.getElementById('status-text');
+  if (el) el.textContent = text;
+}
+
+// ==========================================================================
+// Panel, Tour Navigation & Shareable Links
+// ==========================================================================
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+const isSmallScreen = window.matchMedia('(max-width: 760px)');
+
+function collapsePanel(moveFocus) {
+  const panel = document.getElementById('control-panel');
+  const collapseBtn = document.getElementById('btn-collapse-panel');
+  const expandBtn = document.getElementById('btn-expand-panel');
+  panel.classList.add('is-collapsed');
+  panel.inert = true;
+  collapseBtn.setAttribute('aria-expanded', 'false');
+  expandBtn.hidden = false;
+  if (moveFocus) expandBtn.focus();
+}
+
+function expandPanel(moveFocus) {
+  const panel = document.getElementById('control-panel');
+  const collapseBtn = document.getElementById('btn-collapse-panel');
+  const expandBtn = document.getElementById('btn-expand-panel');
+  panel.classList.remove('is-collapsed');
+  panel.inert = false;
+  collapseBtn.setAttribute('aria-expanded', 'true');
+  expandBtn.hidden = true;
+  if (moveFocus) collapseBtn.focus();
+}
+
+function goToTour(key, { animate = true, updateHash = false } = {}) {
+  const view = TOUR_VIEWS[key];
+  if (!view) return;
+
+  document.querySelectorAll('.tour-btn').forEach((b) => b.classList.toggle('is-active', b.dataset.tour === key));
+
+  const opts = {
+    center: view.center,
+    zoom: view.zoom,
+    pitch: state.tilted ? Math.max(view.pitch, 45) : view.pitch,
+    bearing: view.bearing,
+  };
+  if (!animate || reducedMotion.matches) {
+    map.jumpTo(opts);
+  } else {
+    map.flyTo({ ...opts, duration: 950, essential: true });
+  }
+  setStatus(view.status);
+
+  if (updateHash) {
+    const newHash = key === 'overview' ? '' : `#${key}`;
+    history.replaceState(null, '', `${location.pathname}${location.search}${newHash}`);
+  }
+
+  if (view.featureName && state.geojson) {
+    const feat = state.geojson.features.find((f) => f.properties.name === view.featureName);
+    if (feat) openFeaturePopup(feat, view.center);
+  } else {
+    popup.remove();
+  }
+}
+
+function tourFromHash() {
+  const key = decodeURIComponent(location.hash.replace(/^#/, ''));
+  return Object.hasOwn(TOUR_VIEWS, key) ? key : null;
+}
+
+function flashButton(btn, text) {
+  const original = btn.textContent;
+  btn.textContent = text;
+  setTimeout(() => { btn.textContent = original; }, 1800);
+}
+
+// ==========================================================================
+// UI Controls Wiring
+// ==========================================================================
+function wireControls() {
+  // Collapse / expand panel
+  document.getElementById('btn-collapse-panel').addEventListener('click', () => collapsePanel(true));
+  document.getElementById('btn-expand-panel').addEventListener('click', () => expandPanel(true));
+
+  // View mode buttons
+  document.querySelectorAll('.mode-btn').forEach((btn) => {
+    btn.addEventListener('click', () => applyMode(btn.dataset.mode));
+  });
+
+  // Layer switch toggles
+  document.querySelectorAll('input[data-layer-group]').forEach((input) => {
+    input.addEventListener('change', () => {
+      state.layerVisibility[input.dataset.layerGroup] = input.checked;
+      syncLayerVisibility();
+    });
+  });
+
+  // Guided location tour buttons
+  document.querySelectorAll('.tour-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      goToTour(btn.dataset.tour, { animate: true, updateHash: true });
+      if (isSmallScreen.matches) collapsePanel(false);
+    });
+  });
+
+  // Share current view (native share sheet on phones, clipboard elsewhere)
+  const shareBtn = document.getElementById('btn-share');
+  shareBtn.addEventListener('click', async () => {
+    const url = window.location.href;
+    const title = document.title;
+    try {
+      if (navigator.share) {
+        await navigator.share({ title, url });
+        return;
+      }
+      await navigator.clipboard.writeText(url);
+      flashButton(shareBtn, 'Link copied');
+    } catch (err) {
+      if (err && err.name === 'AbortError') return; // user closed the share sheet
+      window.prompt('Copy this link:', url);
+    }
+  });
+
+  // OpenFreeMap basemap style switcher
+  document.querySelectorAll('.chip-btn[data-style]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const styleKey = btn.dataset.style;
+      if (styleKey === state.styleKey) return;
+      state.styleKey = styleKey;
+      state.styleGeneration += 1;
+      document.querySelectorAll('.chip-btn[data-style]').forEach((b) => {
+        const active = b.dataset.style === styleKey;
+        b.classList.toggle('is-active', active);
+        b.setAttribute('aria-pressed', String(active));
+      });
+      // Disable style diffing so MapLibre cleanly resets and reliably fires `style.load`
+      map.setStyle(OPENFREEMAP_STYLES[styleKey], { diff: false });
+    });
+  });
+
+  // 3D Tilt button
+  const tiltBtn = document.getElementById('btn-tilt');
+  tiltBtn.addEventListener('click', () => {
+    state.tilted = !state.tilted;
+    tiltBtn.setAttribute('aria-pressed', String(state.tilted));
+    const opts = { pitch: state.tilted ? 50 : 0, bearing: state.tilted ? -18 : 0 };
+    if (reducedMotion.matches) {
+      map.jumpTo(opts);
+    } else {
+      map.easeTo({ ...opts, duration: 650 });
+    }
+  });
+
+  // Sources & Notes native <dialog>
+  const sourcesBtn = document.getElementById('btn-sources');
+  const sourcesDialog = document.getElementById('sources-dialog');
+  sourcesBtn.addEventListener('click', () => {
+    sourcesDialog.showModal();
+  });
+}
+
+// ==========================================================================
+// Bootstrap
+// ==========================================================================
+wireControls();
+
+// On phones the panel would cover the map, so start with it closed
+if (isSmallScreen.matches) collapsePanel(false);
+
+window.addEventListener('hashchange', () => {
+  const key = tourFromHash();
+  if (key) goToTour(key, { animate: true });
+});
+
+let initialHashApplied = false;
+
+const geojsonPromise = fetch('data/portishead-layout.geojson')
+  .then((resp) => {
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    return resp.json();
+  })
+  .then((data) => {
+    state.geojson = data;
+    return data;
+  })
+  .catch((err) => {
+    console.error('Failed to load Portishead layout GeoJSON:', err);
+    setStatus('Error loading layout data — serve via local HTTP server (e.g. python3 -m http.server)');
+    return null;
+  });
+
+map.on('style.load', async () => {
+  const gen = state.styleGeneration;
+  if (!state.geojson) {
+    await geojsonPromise;
+  }
+  if (gen === state.styleGeneration && state.geojson) {
+    await addCustomLayers(gen);
+  }
+  // Open a shared link (e.g. #roundabout) at the right place, once
+  if (!initialHashApplied && state.geojson) {
+    initialHashApplied = true;
+    const key = tourFromHash();
+    if (key) goToTour(key, { animate: false });
+  }
+});

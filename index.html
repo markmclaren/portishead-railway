@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <title>Portishead Station &amp; New Road Layout – Unofficial Map</title>
+  <meta name="description" content="Unofficial interactive map of the new Portishead railway station, the relocated Harbour Road roundabout, realigned Quays Avenue and Phoenix Way, station car parks and new walking and cycling routes. Drawn from published plans.">
+
+  <!-- Social sharing preview (Facebook, WhatsApp, etc.). Change the URLs if your repo name differs. -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Portishead Station Map (unofficial)">
+  <meta property="og:title" content="Portishead Station &amp; New Road Layout – Interactive Map">
+  <meta property="og:description" content="See where the new station, roundabout, Quays Avenue, car parks and crossings will go, compared with today's roads. Unofficial, drawn from published plans.">
+  <meta property="og:url" content="https://markmclaren.github.io/portishead-railway/">
+  <meta property="og:image" content="https://markmclaren.github.io/portishead-railway/social-preview.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Map of the new Portishead station and road layout around the Harbour Road roundabout">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect width='36' height='36' rx='8' fill='%23c8102e'/%3E%3Cpath d='M4 14h28M4 22h28M13 9l10 5-10 8 10 5' fill='none' stroke='white' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+
+  <!-- MapLibre GL JS (OpenFreeMap vector tiles) -->
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a href="#map" class="skip-link visually-hidden">Skip to interactive map</a>
+
+  <div class="app-shell">
+    <!-- Collapsible Side Panel -->
+    <aside id="control-panel" class="panel" aria-label="Map controls and legend">
+      <header class="panel-header">
+        <div class="title-row">
+          <div class="brand-badge" aria-hidden="true">
+            <svg viewBox="0 0 36 22" width="28" height="17" focusable="false">
+              <path d="M2 7h32M2 15h32M11 2l10 5-10 8 10 5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div class="title-group">
+            <h1>Portishead Station &amp; New Road Layout</h1>
+            <p class="subtitle">Unofficial map &middot; drawn from published plans</p>
+          </div>
+          <button type="button" id="btn-collapse-panel" class="icon-btn" aria-expanded="true" aria-controls="panel-body" aria-label="Collapse map controls">
+            <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18">
+              <path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </button>
+        </div>
+
+        <!-- View Mode Segmented Control -->
+        <div class="mode-switcher" role="group" aria-label="Layout comparison mode">
+          <button type="button" class="mode-btn is-active" data-mode="compare" aria-pressed="true">Compare</button>
+          <button type="button" class="mode-btn" data-mode="future" aria-pressed="false">Future Only</button>
+          <button type="button" class="mode-btn" data-mode="construction" aria-pressed="false">Works Phase</button>
+        </div>
+      </header>
+
+      <div id="panel-body" class="panel-body">
+        <!-- Unofficial notice -->
+        <section class="notice" aria-label="About this map">
+          <p><strong>Unofficial.</strong> Made by a local resident from published plans and information boards. Positions are approximate and details may change as the scheme is built.</p>
+          <p>Official updates: <a href="https://www.networkrail.co.uk/running-the-railway/our-routes/western/the-portishead-line/" target="_blank" rel="noopener noreferrer">Network Rail &ndash; The Portishead Line</a></p>
+          <p class="notice-date">Last updated <time datetime="2026-11-30">30 November 2026</time></p>
+        </section>
+
+        <!-- Quick Summary Strip -->
+        <section class="summary-cards" aria-label="Key scheme figures">
+          <div class="stat-card">
+            <span class="stat-value">~70 m</span>
+            <span class="stat-label">Roundabout moves west</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-value">2028</span>
+            <span class="stat-label">Trains expected</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-value">Hourly</span>
+            <span class="stat-label">To Bristol Temple Meads (~25 min)</span>
+          </div>
+        </section>
+
+        <!-- Current status -->
+        <section class="panel-section">
+          <h2>Where things are now</h2>
+          <ul class="status-list">
+            <li><strong>New roundabout</strong> is partly in use (November 2026).</li>
+            <li><strong>Harbour Road one-way:</strong> since 22 June 2026 traffic can only head <em>towards</em> the roundabout from Newfoundland Way. Bus operator notices say it may last into 2027.</li>
+            <li><strong>Expect</strong> temporary traffic lights and occasional overnight closures on Quays Avenue, Harbour Road and Phoenix Way.</li>
+          </ul>
+        </section>
+
+        <!-- Layer Toggles -->
+        <section class="panel-section">
+          <h2>Map Layers</h2>
+          <div class="layer-controls">
+            <div class="layer-row">
+              <span class="swatch swatch-new-road" aria-hidden="true"></span>
+              <label for="toggle-new-roads">New road alignment &amp; roundabout</label>
+              <input id="toggle-new-roads" type="checkbox" switch checked data-layer-group="new_roads">
+            </div>
+
+            <div class="layer-row">
+              <span class="swatch swatch-old-road" aria-hidden="true"></span>
+              <label for="toggle-old-roads">Former road layout (removed)</label>
+              <input id="toggle-old-roads" type="checkbox" switch checked data-layer-group="old_roads">
+            </div>
+
+            <div class="layer-row">
+              <span class="swatch swatch-station" aria-hidden="true"></span>
+              <label for="toggle-station">Station, platform &amp; railway</label>
+              <input id="toggle-station" type="checkbox" switch checked data-layer-group="station">
+            </div>
+
+            <div class="layer-row">
+              <span class="swatch swatch-parking" aria-hidden="true"></span>
+              <label for="toggle-parking">Station Car Parks A &amp; B</label>
+              <input id="toggle-parking" type="checkbox" switch checked data-layer-group="parking">
+            </div>
+
+            <div class="layer-row">
+              <span class="swatch swatch-active" aria-hidden="true"></span>
+              <label for="toggle-active">Walking &amp; cycling, crossings, buses</label>
+              <input id="toggle-active" type="checkbox" switch checked data-layer-group="active_travel">
+            </div>
+
+            <div class="layer-row">
+              <span class="swatch swatch-green" aria-hidden="true"></span>
+              <label for="toggle-green">Planting, drainage &amp; wildlife</label>
+              <input id="toggle-green" type="checkbox" switch checked data-layer-group="landscaping">
+            </div>
+
+            <div class="layer-row">
+              <span class="swatch swatch-shops" aria-hidden="true"></span>
+              <label for="toggle-shops">Nearby shops &amp; landmarks</label>
+              <input id="toggle-shops" type="checkbox" switch checked data-layer-group="shops">
+            </div>
+
+            <div class="layer-row">
+              <span class="swatch swatch-works" aria-hidden="true"></span>
+              <label for="toggle-works">Construction works &amp; utility diversions</label>
+              <input id="toggle-works" type="checkbox" switch data-layer-group="construction">
+            </div>
+          </div>
+        </section>
+
+        <!-- Key Locations / Guided Views -->
+        <section class="panel-section">
+          <h2>Key Changes</h2>
+          <ul class="tour-list">
+            <li>
+              <button type="button" class="tour-btn" data-tour="overview">
+                <span class="tour-title">Full Corridor &amp; Nearby Shops</span>
+                <span class="tour-meta">Waitrose &amp; Lidl to Trinity Bridge</span>
+              </button>
+            </li>
+            <li>
+              <button type="button" class="tour-btn" data-tour="roundabout">
+                <span class="tour-title">Relocated Roundabout &amp; Phoenix Way</span>
+                <span class="tour-meta">Moved ~70m west &middot; straightened approach</span>
+              </button>
+            </li>
+            <li>
+              <button type="button" class="tour-btn" data-tour="station">
+                <span class="tour-title">Portishead Station &amp; Car Park A</span>
+                <span class="tour-meta">Built across old Quays Ave &amp; roundabout</span>
+              </button>
+            </li>
+            <li>
+              <button type="button" class="tour-btn" data-tour="quays">
+                <span class="tour-title">Quays Ave Bus Stops &amp; Crossing</span>
+                <span class="tour-meta">New bus stops &middot; crossing from car park to station</span>
+              </button>
+            </li>
+            <li>
+              <button type="button" class="tour-btn" data-tour="boulevard">
+                <span class="tour-title">Car Park B &amp; Walking/Cycling Route</span>
+                <span class="tour-meta">Parking on the old trackbed &middot; 4m path to Waitrose</span>
+              </button>
+            </li>
+            <li>
+              <button type="button" class="tour-btn" data-tour="south">
+                <span class="tour-title">Quays Ave South Narrowing</span>
+                <span class="tour-meta">3.3m lanes &middot; 2m footpath &middot; Galingale Way</span>
+              </button>
+            </li>
+            <li>
+              <button type="button" class="tour-btn" data-tour="trinity">
+                <span class="tour-title">Trinity Primary School Footbridge</span>
+                <span class="tour-meta">Accessible ramped bridge over railway</span>
+              </button>
+            </li>
+          </ul>
+        </section>
+
+        <!-- Timeline -->
+        <section class="panel-section">
+          <h2>Timeline</h2>
+          <ol class="timeline">
+            <li><span class="tl-date">Oct 2025</span> Tree and track clearance starts at Quays Avenue</li>
+            <li><span class="tl-date">Jan 2026</span> Gas main diversions on Harbour Road / Quays Avenue</li>
+            <li><span class="tl-date">1 May 2026</span> Main construction contracts signed</li>
+            <li><span class="tl-date">22 Jun 2026</span> Harbour Road one-way system starts</li>
+            <li><span class="tl-date">Jul 2026</span> New station images and <a href="https://portisheadrailwaygroup.org/newstation.html" target="_blank" rel="noopener noreferrer">video</a> released</li>
+            <li class="is-current"><span class="tl-date">Nov 2026</span> New roundabout partly in use</li>
+            <li class="is-future"><span class="tl-date">2028</span> Passenger trains expected</li>
+          </ol>
+        </section>
+
+        <!-- Basemap & View Options -->
+        <section class="panel-section">
+          <h2>Basemap (OpenFreeMap)</h2>
+          <div class="basemap-row" role="group" aria-label="OpenFreeMap basemap style">
+            <button type="button" class="chip-btn is-active" data-style="positron" aria-pressed="true">Positron</button>
+            <button type="button" class="chip-btn" data-style="liberty" aria-pressed="false">Liberty</button>
+            <button type="button" class="chip-btn" data-style="bright" aria-pressed="false">Bright</button>
+          </div>
+          <div class="utility-row">
+            <button type="button" id="btn-tilt" class="secondary-btn" aria-pressed="false">3D Tilt View</button>
+            <button type="button" id="btn-sources" class="secondary-btn">Sources &amp; Notes</button>
+            <button type="button" id="btn-share" class="secondary-btn">Share this view</button>
+          </div>
+        </section>
+
+        <footer class="panel-footer">
+          <p>Tap or click any road, car park, crossing or station feature on the map for details.</p>
+        </footer>
+      </div>
+    </aside>
+
+    <!-- Floating Re-open Button (when panel collapsed) -->
+    <button type="button" id="btn-expand-panel" class="floating-open-btn" hidden aria-label="Open map controls" aria-controls="control-panel">
+      <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18">
+        <path d="M4 6h16M4 12h16M4 18h16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+      </svg>
+      <span>Map key &amp; info</span>
+    </button>
+
+    <!-- Main Interactive Map Canvas -->
+    <main class="map-stage">
+      <div id="map" tabindex="-1" aria-label="Interactive map of future Portishead station and road layout"></div>
+
+      <!-- Compact Hover / Status Pill -->
+      <div id="status-pill" class="status-pill" aria-live="polite">
+        <span class="status-dot" aria-hidden="true"></span>
+        <span id="status-text">Showing before &amp; after comparison &middot; Click any feature for details</span>
+      </div>
+    </main>
+  </div>
+
+  <!-- Native Modal Dialog for Sources & Design Revision Notes -->
+  <dialog id="sources-dialog" class="sources-dialog" closedby="any" aria-labelledby="sources-title">
+    <div class="dialog-header">
+      <h2 id="sources-title">Sources &amp; Notes</h2>
+      <form method="dialog">
+        <button type="submit" class="icon-btn" aria-label="Close sources dialog" autofocus>
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18">
+            <path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </form>
+    </div>
+    <div class="dialog-body">
+      <h3>About this map</h3>
+      <p>This is an <strong>unofficial</strong> map made by a Portishead resident. It is not produced or endorsed by Network Rail, GWR, North Somerset Council or the West of England Combined Authority. Shapes were traced by hand from published drawings, so treat positions as approximate. The final built layout may differ from the plans.</p>
+
+      <h3>Main sources</h3>
+      <ul>
+        <li><strong>DCO plan 2.38</strong> &ndash; <em>Portishead Station Car Park Layout, Landscaping and New Boulevard and Access Plan</em>, drawings 467470.BQ.04.20-100 to 102 (November 2019, Planning Inspectorate project TR040011). <a href="https://nsip-documents.planninginspectorate.gov.uk/published-documents/TR040011-000363-2.38%20Portishead%20Station%20Car%20Park%20Layout,%20Landscaping%20and%20New%20Boulevard%20and%20Access%20Plan%20(includes%20lighting%20for%20footpaths).pdf" target="_blank" rel="noopener noreferrer">View PDF</a></li>
+        <li><strong>&ldquo;Portishead&rdquo; road changes information board</strong> &ndash; West of England Mayoral Combined Authority, North Somerset Council, Network Rail and GWR, showing the moved roundabout, new Phoenix Way and Quays Avenue alignments, crossing, new bus stops and site compounds.</li>
+        <li><strong>Station design</strong> &ndash; North Somerset planning application 24/P/0474/DCW (2024), summarised by the <a href="https://portisheadrailwaygroup.org/newstation.html" target="_blank" rel="noopener noreferrer">Portishead Railway Group</a>.</li>
+        <li><strong>Construction progress</strong> &ndash; <a href="https://www.networkrail.co.uk/running-the-railway/our-routes/western/the-portishead-line/" target="_blank" rel="noopener noreferrer">Network Rail project page</a> and <a href="https://portisheadrailwaygroup.org/news-current.html" target="_blank" rel="noopener noreferrer">Portishead Railway Group news</a>.</li>
+      </ul>
+
+      <h3>Changes since the 2019 plans</h3>
+      <ul>
+        <li><strong>Station:</strong> the enclosed station building in the 2019 plans has been replaced by a canopy with seating, ticket machines, a help point, a timber-clad tower and glass screens. There are no toilets.</li>
+        <li><strong>Platform:</strong> one platform long enough for 5-carriage trains, though trains will be 3 carriages at first, running hourly to Bristol Temple Meads.</li>
+        <li><strong>Parking:</strong> the 2019 plans showed about 206 spaces in Car Park B and 67 in Car Park A. The 2024 design has about 161 spaces in total. This map still shows the 2019 car park outlines.</li>
+      </ul>
+
+      <h3>Map data</h3>
+      <p>Background map by <a href="https://openfreemap.org/" target="_blank" rel="noopener noreferrer">OpenFreeMap</a> &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a>, displayed with <a href="https://maplibre.org/" target="_blank" rel="noopener noreferrer">MapLibre GL JS</a>.</p>
+      <p>Spotted something wrong? Let me know in the Facebook thread.</p>
+    </div>
+  </dialog>
+
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
