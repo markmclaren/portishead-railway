@@ -407,6 +407,11 @@ input[type="checkbox"][switch]:focus-visible {
   border-radius: 50%;
 }
 
+.swatch-terrain {
+  background: linear-gradient(135deg, #86efac 0%, #a8a29e 100%);
+  border-color: #475569;
+}
+
 .swatch-models {
   background: #a8a29e;
   border-color: #57534e;
@@ -739,15 +744,22 @@ input[type="checkbox"][switch]:focus-visible {
 
 .ride-exit {
   flex-shrink: 0;
-  width: 34px;
   height: 34px;
+  padding: 0 9px;
   border-radius: 8px;
   border: 1px solid var(--border-color);
   background: transparent;
   color: var(--text-primary);
-  display: grid;
-  place-items: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.76rem;
+  font-weight: 700;
   cursor: pointer;
+}
+
+.ride-exit:hover {
+  background: var(--bg-hover);
 }
 
 @media (max-width: 760px) {

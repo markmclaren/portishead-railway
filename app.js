@@ -197,6 +197,7 @@ const state = {
   styleGeneration: 0,
   mode: 'compare',
   tilted: false,
+  terrain: false,
   geojson: null,
   layerVisibility: {
     new_roads: true,
@@ -1805,6 +1806,74 @@ function disableTerrain() {
 
 const EMPTY_FC = { type: 'FeatureCollection', features: [] };
 
+function ensureLandmarksLayer() {
+  if (!map.getSource('ride-landmarks')) {
+    map.addSource('ride-landmarks', { type: 'geojson', data: ride.landmarks || EMPTY_FC });
+  } else if (ride.landmarks) {
+    map.getSource('ride-landmarks').setData(ride.landmarks);
+  }
+  if (!map.getLayer('ride-landmarks')) {
+    map.addLayer({
+      id: 'ride-landmarks',
+      type: 'fill-extrusion',
+      source: 'ride-landmarks',
+      paint: {
+        'fill-extrusion-color': ['get', 'color'],
+        'fill-extrusion-base': ['get', 'base'],
+        'fill-extrusion-height': ['get', 'height'],
+        'fill-extrusion-vertical-gradient': true,
+      },
+    });
+  }
+  syncLayerVisibility();
+}
+
+function loadLandmarksIfNeeded() {
+  if (!ride.landmarksPromise) {
+    ride.landmarksPromise = loadLandmarks()
+      .then((fc) => {
+        ride.landmarks = fc;
+        const src = map.getSource('ride-landmarks');
+        if (src) src.setData(fc);
+      })
+      .catch((err) => {
+        console.warn('3D landmarks unavailable:', err);
+        ride.landmarksPromise = null;
+      });
+  }
+  return ride.landmarksPromise;
+}
+
+function sync3dControls() {
+  const terrainInput = document.getElementById('toggle-terrain');
+  if (terrainInput) terrainInput.checked = Boolean(state.terrain);
+
+  const tiltBtn = document.getElementById('btn-tilt');
+  if (tiltBtn) {
+    const in3d = Boolean(ride.active || state.tilted || state.terrain);
+    tiltBtn.setAttribute('aria-pressed', String(in3d));
+    tiltBtn.textContent = in3d ? 'Back to 2D' : '3D View';
+  }
+}
+
+function setTerrainEnabled(enabled) {
+  state.terrain = Boolean(enabled);
+  if (state.terrain) {
+    enableTerrain();
+    if (state.layerVisibility.models) {
+      ensureLandmarksLayer();
+      loadLandmarksIfNeeded();
+    }
+  } else {
+    disableTerrain();
+    if (!ride.active) {
+      if (map.getLayer('ride-landmarks')) map.removeLayer('ride-landmarks');
+      if (map.getSource('ride-landmarks')) map.removeSource('ride-landmarks');
+    }
+  }
+  sync3dControls();
+}
+
 function ensureRideLayers() {
   const data = { type: 'Feature', geometry: { type: 'Point', coordinates: pointAt(ride.d) }, properties: {} };
   if (!map.getSource('ride-train')) {
@@ -1832,22 +1901,7 @@ function ensureRideLayers() {
       },
     });
   }
-  if (!map.getSource('ride-landmarks')) {
-    map.addSource('ride-landmarks', { type: 'geojson', data: ride.landmarks || EMPTY_FC });
-  }
-  if (!map.getLayer('ride-landmarks')) {
-    map.addLayer({
-      id: 'ride-landmarks',
-      type: 'fill-extrusion',
-      source: 'ride-landmarks',
-      paint: {
-        'fill-extrusion-color': ['get', 'color'],
-        'fill-extrusion-base': ['get', 'base'],
-        'fill-extrusion-height': ['get', 'height'],
-        'fill-extrusion-vertical-gradient': true,
-      },
-    });
-  }
+  ensureLandmarksLayer();
   // The train itself when it is up on a bridge (a flat circle would sink into the valley)
   if (!map.getLayer('ride-train-3d')) {
     map.addLayer({
@@ -2026,22 +2080,11 @@ function startRide({ autoplay = true } = {}) {
   document.getElementById('ride-bar').hidden = false;
   document.querySelectorAll('.tour-btn').forEach((b) => b.classList.remove('is-active'));
 
-  enableTerrain();
+  setTerrainEnabled(true);
   ensureRideLayers();
   if (ride.profile) map.setCenterClampedToGround(false);
   else loadTrackProfile();
-  if (!ride.landmarksPromise) {
-    ride.landmarksPromise = loadLandmarks()
-      .then((fc) => {
-        ride.landmarks = fc;
-        const src = map.getSource('ride-landmarks');
-        if (src) src.setData(fc);
-      })
-      .catch((err) => {
-        console.warn('3D landmarks unavailable:', err);
-        ride.landmarksPromise = null;
-      });
-  }
+  loadLandmarksIfNeeded();
   placeCamera(null);
   history.replaceState(null, '', `${location.pathname}${location.search}#ride`);
 
@@ -2056,10 +2099,11 @@ function exitRide({ flyOut = true } = {}) {
   if (!ride.active) return;
   ride.active = false;
   ride.playing = false;
+  state.tilted = false;
   cancelAnimationFrame(ride.raf);
   map.setCenterClampedToGround(true);
-  disableTerrain();
   removeRideLayers();
+  setTerrainEnabled(false);
   updateTunnelShade(null, false);
   document.getElementById('ride-bar').hidden = true;
   document.getElementById('status-pill').hidden = false;
@@ -2122,9 +2166,28 @@ function wireControls() {
   document.querySelectorAll('input[data-layer-group]').forEach((input) => {
     input.addEventListener('change', () => {
       state.layerVisibility[input.dataset.layerGroup] = input.checked;
-      if (input.dataset.layerGroup === 'models') syncModelsButton();
+      if (input.dataset.layerGroup === 'models') {
+        syncModelsButton();
+        if (input.checked && state.terrain) {
+          ensureLandmarksLayer();
+          loadLandmarksIfNeeded();
+        }
+      }
       syncLayerVisibility();
     });
+  });
+
+  // 3D Terrain & hillshade toggle
+  const terrainInput = document.getElementById('toggle-terrain');
+  terrainInput.addEventListener('change', () => {
+    setTerrainEnabled(terrainInput.checked);
+    if (!terrainInput.checked && !ride.active && state.tilted) {
+      state.tilted = false;
+      sync3dControls();
+      const opts = { pitch: 0, bearing: 0 };
+      if (reducedMotion.matches) map.jumpTo(opts);
+      else map.easeTo({ ...opts, duration: 550 });
+    }
   });
 
   // Guided location tour buttons
@@ -2152,16 +2215,23 @@ function wireControls() {
     });
   });
 
-  // 3D Tilt button
+  // 3D View / Back to 2D toggle button
   const tiltBtn = document.getElementById('btn-tilt');
   tiltBtn.addEventListener('click', () => {
-    state.tilted = !state.tilted;
-    tiltBtn.setAttribute('aria-pressed', String(state.tilted));
-    const opts = { pitch: state.tilted ? 50 : 0, bearing: state.tilted ? -18 : 0 };
-    if (reducedMotion.matches) {
-      map.jumpTo(opts);
+    const in3d = Boolean(ride.active || state.tilted || state.terrain);
+    if (in3d) {
+      if (ride.active) exitRide({ flyOut: false });
+      state.tilted = false;
+      setTerrainEnabled(false);
+      const opts = { pitch: 0, bearing: 0 };
+      if (reducedMotion.matches) map.jumpTo(opts);
+      else map.easeTo({ ...opts, duration: 600 });
     } else {
-      map.easeTo({ ...opts, duration: 650 });
+      state.tilted = true;
+      setTerrainEnabled(true);
+      const opts = { pitch: 52, bearing: -18 };
+      if (reducedMotion.matches) map.jumpTo(opts);
+      else map.easeTo({ ...opts, duration: 650 });
     }
   });
 
@@ -2221,10 +2291,16 @@ map.on('style.load', async () => {
     await addCustomLayers(gen);
   }
   // Open a shared link (e.g. #roundabout) at the right place, once
-  // Basemap switched mid-ride: put terrain and the train marker back
+  // Basemap switched while 3D is active: restore terrain and 3D layers
   if (ride.active) {
     enableTerrain();
     ensureRideLayers();
+  } else if (state.terrain) {
+    enableTerrain();
+    if (state.layerVisibility.models) {
+      ensureLandmarksLayer();
+      loadLandmarksIfNeeded();
+    }
   }
   if (!initialHashApplied && state.geojson) {
     initialHashApplied = true;
