@@ -36,7 +36,7 @@ Then open <http://localhost:8000>. The page has to be served over HTTP, not open
 
 - `index.html`, `styles.css`, `app.js`: the page (plain HTML/CSS/JS, MapLibre GL JS from unpkg)
 - `data/portishead-layout.geojson`: the traced Portishead layout (roads, station, car parks, crossings, landscaping, local landmarks)
-- `data/route.geojson`: the line to Temple Meads (from OpenStreetMap), the 3D ride path, and the Pill station platform, ramp and forecourt
+- `data/route.geojson`: the line to Temple Meads (from OpenStreetMap), the 3D ride path, the bridges and tunnels the ride uses to keep the train at track level, and the Pill station platform, ramp and forecourt
 - `social-preview.png`: the image shown when the link is shared
 - `run.sh`: starts a local Python HTTP server on port 8000
 

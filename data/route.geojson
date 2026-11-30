@@ -4,7 +4,8 @@
   "title": "Portishead line route to Bristol Temple Meads",
   "sources": [
    "Track alignment: OpenStreetMap contributors (ODbL), retrieved 30 November 2026",
-   "Pill station: North Somerset planning application 24/P/0749/DCW (2024)"
+   "Pill station: North Somerset planning application 24/P/0749/DCW (2024)",
+   "Bridges and tunnels used for the 3D ride's track level: OpenStreetMap contributors (ODbL), retrieved 30 November 2026"
   ],
   "length_km": 17.5
  },
@@ -1874,6 +1875,437 @@
    "properties": {
     "category": "ride_path",
     "name": "Ride path"
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "category": "ride_structure",
+    "kind": "bridge",
+    "name": "Cattle Creep Underbridge"
+   },
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      -2.700997,
+      51.482647
+     ],
+     [
+      -2.701191,
+      51.482621
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "category": "ride_structure",
+    "kind": "bridge",
+    "name": "Avon Road Underbridge"
+   },
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      -2.691316,
+      51.483194
+     ],
+     [
+      -2.691107,
+      51.483148
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "category": "ride_structure",
+    "kind": "bridge",
+    "name": "Pill Viaduct"
+   },
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      -2.686013,
+      51.480654
+     ],
+     [
+      -2.684229,
+      51.479761
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "category": "ride_structure",
+    "kind": "tunnel",
+    "name": "Pill Tunnel"
+   },
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      -2.68103,
+      51.477859
+     ],
+     [
+      -2.672607,
+      51.476666
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "category": "ride_structure",
+    "kind": "bridge"
+   },
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      -2.651647,
+      51.474072
+     ],
+     [
+      -2.65137,
+      51.473625
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "category": "ride_structure",
+    "kind": "tunnel",
+    "name": "Sandstone Tunnel"
+   },
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      -2.650408,
+      51.472746
+     ],
+     [
+      -2.649581,
+      51.472282
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "category": "ride_structure",
+    "kind": "bridge"
+   },
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      -2.646634,
+      51.47066
+     ],
+     [
+      -2.646418,
+      51.470531
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "category": "ride_structure",
+    "kind": "bridge"
+   },
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      -2.639022,
+      51.468382
+     ],
+     [
+      -2.638824,
+      51.468355
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "category": "ride_structure",
+    "kind": "bridge"
+   },
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      -2.635949,
+      51.467677
+     ],
+     [
+      -2.635786,
+      51.467595
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "category": "ride_structure",
+    "kind": "bridge"
+   },
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      -2.633929,
+      51.466008
+     ],
+     [
+      -2.633844,
+      51.465841
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "category": "ride_structure",
+    "kind": "bridge"
+   },
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      -2.632878,
+      51.463002
+     ],
+     [
+      -2.63278,
+      51.462812
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "category": "ride_structure",
+    "kind": "bridge"
+   },
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      -2.632009,
+      51.461607
+     ],
+     [
+      -2.631973,
+      51.46148
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "category": "ride_structure",
+    "kind": "tunnel",
+    "name": "No. 2 Tunnel"
+   },
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      -2.631857,
+      51.461055
+     ],
+     [
+      -2.63222,
+      51.459188
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "category": "ride_structure",
+    "kind": "bridge"
+   },
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      -2.631501,
+      51.457018
+     ],
+     [
+      -2.631417,
+      51.456934
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "category": "ride_structure",
+    "kind": "bridge"
+   },
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      -2.630369,
+      51.456118
+     ],
+     [
+      -2.630248,
+      51.456035
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "category": "ride_structure",
+    "kind": "tunnel",
+    "name": "No. 1 Tunnel"
+   },
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      -2.628912,
+      51.454974
+     ],
+     [
+      -2.628591,
+      51.45454
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "category": "ride_structure",
+    "kind": "bridge"
+   },
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      -2.621355,
+      51.433933
+     ],
+     [
+      -2.621275,
+      51.433835
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "category": "ride_structure",
+    "kind": "bridge",
+    "name": "Sheene Road bridge"
+   },
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      -2.599873,
+      51.437393
+     ],
+     [
+      -2.599687,
+      51.437504
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "category": "ride_structure",
+    "kind": "bridge",
+    "name": "Windmill Close bridge"
+   },
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      -2.590517,
+      51.441842
+     ],
+     [
+      -2.590367,
+      51.441898
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "category": "ride_structure",
+    "kind": "bridge",
+    "name": "St Luke's Road bridge"
+   },
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      -2.584453,
+      51.443665
+     ],
+     [
+      -2.584804,
+      51.443569
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "category": "ride_structure",
+    "kind": "bridge",
+    "name": "Cattle Market Road Underbridge"
+   },
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      -2.580505,
+      51.447952
+     ],
+     [
+      -2.580716,
+      51.448413
+     ]
+    ]
    }
   }
  ]
