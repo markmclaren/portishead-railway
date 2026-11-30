@@ -4,14 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="color-scheme" content="light dark">
-  <title>Portishead Station &amp; New Road Layout – Unofficial Map</title>
-  <meta name="description" content="Unofficial interactive map of the new Portishead railway station, the relocated Harbour Road roundabout, realigned Quays Avenue and Phoenix Way, station car parks and new walking and cycling routes. Drawn from published plans.">
+  <title>Portishead Line: New Stations &amp; Road Layout – Unofficial Map</title>
+  <meta name="description" content="Unofficial interactive map of the reopening Portishead railway: the route to Bristol Temple Meads, new stations at Portishead and Pill, the relocated Harbour Road roundabout, realigned Quays Avenue and Phoenix Way, car parks and walking and cycling routes. Drawn from published plans.">
 
   <!-- Social sharing preview (Facebook, WhatsApp, etc.). Change the URLs if your repo name differs. -->
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Portishead Station Map (unofficial)">
-  <meta property="og:title" content="Portishead Station &amp; New Road Layout – Interactive Map">
-  <meta property="og:description" content="See where the new station, roundabout, Quays Avenue, car parks and crossings will go, compared with today's roads. Unofficial, drawn from published plans.">
+  <meta property="og:title" content="Portishead Line: New Stations &amp; Road Layout – Interactive Map">
+  <meta property="og:description" content="Follow the line from Portishead to Temple Meads, see the new Pill station, and compare the new roundabout, Quays Avenue and car parks with today's roads. Unofficial, drawn from published plans.">
   <meta property="og:url" content="https://markmclaren.github.io/portishead-railway/">
   <meta property="og:image" content="https://markmclaren.github.io/portishead-railway/social-preview.png">
   <meta property="og:image:width" content="1200">
@@ -38,7 +38,7 @@
             </svg>
           </div>
           <div class="title-group">
-            <h1>Portishead Station &amp; New Road Layout</h1>
+            <h1>Portishead Line: New Stations &amp; Road Layout</h1>
             <p class="subtitle">Unofficial map &middot; drawn from published plans</p>
           </div>
           <button type="button" id="btn-collapse-panel" class="icon-btn" aria-expanded="true" aria-controls="panel-body" aria-label="Collapse map controls">
@@ -131,6 +131,17 @@
             </div>
 
             <div class="layer-row">
+              <span class="swatch swatch-route" aria-hidden="true"></span>
+              <label for="toggle-route">Line to Bristol &amp; Pill station</label>
+              <input id="toggle-route" type="checkbox" switch checked data-layer-group="route">
+            </div>
+            <ul class="route-key" aria-label="Line to Bristol key">
+              <li><span class="key-line key-new"></span>Rebuilt: Portishead to Pill (~3 miles)</li>
+              <li><span class="key-line key-upgraded"></span>Freight line upgraded: Pill to Parson Street</li>
+              <li><span class="key-line key-main"></span>Existing main line to Temple Meads</li>
+            </ul>
+
+            <div class="layer-row">
               <span class="swatch swatch-shops" aria-hidden="true"></span>
               <label for="toggle-shops">Nearby shops &amp; landmarks</label>
               <input id="toggle-shops" type="checkbox" switch checked data-layer-group="shops">
@@ -146,12 +157,24 @@
 
         <!-- Key Locations / Guided Views -->
         <section class="panel-section">
-          <h2>Key Changes</h2>
+          <h2>Explore</h2>
           <ul class="tour-list">
             <li>
               <button type="button" class="tour-btn" data-tour="overview">
-                <span class="tour-title">Full Corridor &amp; Nearby Shops</span>
+                <span class="tour-title">Portishead Station Area</span>
                 <span class="tour-meta">Waitrose &amp; Lidl to Trinity Bridge</span>
+              </button>
+            </li>
+            <li>
+              <button type="button" class="tour-btn" data-tour="line">
+                <span class="tour-title">The Whole Line to Bristol</span>
+                <span class="tour-meta">Portishead &middot; Pill &middot; Avon Gorge &middot; Temple Meads</span>
+              </button>
+            </li>
+            <li>
+              <button type="button" class="tour-btn" data-tour="pill">
+                <span class="tour-title">New Pill Station</span>
+                <span class="tour-meta">Platform, ramp &amp; forecourt by Station Road</span>
               </button>
             </li>
             <li>
@@ -269,6 +292,8 @@
         <li><strong>DCO plan 2.38</strong> &ndash; <em>Portishead Station Car Park Layout, Landscaping and New Boulevard and Access Plan</em>, drawings 467470.BQ.04.20-100 to 102 (November 2019, Planning Inspectorate project TR040011). <a href="https://nsip-documents.planninginspectorate.gov.uk/published-documents/TR040011-000363-2.38%20Portishead%20Station%20Car%20Park%20Layout,%20Landscaping%20and%20New%20Boulevard%20and%20Access%20Plan%20(includes%20lighting%20for%20footpaths).pdf" target="_blank" rel="noopener noreferrer">View PDF</a></li>
         <li><strong>&ldquo;Portishead&rdquo; road changes information board</strong> &ndash; West of England Mayoral Combined Authority, North Somerset Council, Network Rail and GWR, showing the moved roundabout, new Phoenix Way and Quays Avenue alignments, crossing, new bus stops and site compounds.</li>
         <li><strong>Station design</strong> &ndash; North Somerset planning application 24/P/0474/DCW (2024), summarised by the <a href="https://portisheadrailwaygroup.org/newstation.html" target="_blank" rel="noopener noreferrer">Portishead Railway Group</a>.</li>
+        <li><strong>Pill station</strong> &ndash; North Somerset planning application <a href="https://planning.n-somerset.gov.uk/online-applications/applicationDetails.do?activeTab=documents&amp;keyVal=SBTTCKLPLRL00" target="_blank" rel="noopener noreferrer">24/P/0749/DCW</a> (2024): site layout plan, forecourt and landscape drawings. The platform, ramp and forecourt are placed approximately from these drawings.</li>
+        <li><strong>Route of the line</strong> &ndash; track alignment, tunnels and the viaduct from <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> (retrieved 30 November 2026). The section shown as rebuilt follows how OpenStreetMap currently maps it.</li>
         <li><strong>Construction progress</strong> &ndash; <a href="https://www.networkrail.co.uk/running-the-railway/our-routes/western/the-portishead-line/" target="_blank" rel="noopener noreferrer">Network Rail project page</a> and <a href="https://portisheadrailwaygroup.org/news-current.html" target="_blank" rel="noopener noreferrer">Portishead Railway Group news</a>.</li>
       </ul>
 

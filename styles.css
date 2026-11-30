@@ -529,6 +529,40 @@ input[type="checkbox"][switch]:focus-visible {
   line-height: 1.35;
 }
 
+/* Route key */
+.swatch-route {
+  background: linear-gradient(90deg, #c8102e 0 33%, #7c3aed 33% 66%, #64748b 66%);
+  border-radius: 3px;
+}
+
+.route-key {
+  list-style: none;
+  margin: -2px 0 4px 36px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 0.72rem;
+  color: var(--text-secondary);
+}
+
+.route-key li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.key-line {
+  width: 18px;
+  height: 4px;
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+
+.key-new { background: #c8102e; }
+.key-upgraded { background: #7c3aed; }
+.key-main { background: #64748b; }
+
 /* Share button spans the full row under the two other buttons */
 #btn-share {
   grid-column: 1 / -1;

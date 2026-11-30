@@ -57,6 +57,18 @@ const TOUR_VIEWS = {
     featureName: 'Quays Avenue (Carriageway Narrowing & Footpath Widening)',
     status: 'Quays Ave south: 3.3m running lanes, 2m footpath, Galingale Way tie-in',
   },
+  line: {
+    bounds: [[-2.7600, 51.4280], [-2.5770, 51.4890]],
+    status: 'The whole line: Portishead to Bristol Temple Meads (about 11 miles)',
+  },
+  pill: {
+    center: [-2.68745, 51.48115],
+    zoom: 17.2,
+    pitch: 0,
+    bearing: 0,
+    featureName: 'Pill Station (new)',
+    status: 'New Pill station: platform, ramp and forecourt by Station Road',
+  },
   trinity: {
     center: [-2.7544, 51.48305],
     zoom: 17.7,
@@ -117,6 +129,18 @@ const LAYER_GROUPS = {
     'construction-utilities',
     'poi-construction',
   ],
+  route: [
+    'route-casing',
+    'route-line',
+    'route-tunnel',
+    'route-bridge',
+    'pill-forecourt-fill',
+    'pill-forecourt-outline',
+    'pill-platform-fill',
+    'pill-ramp',
+    'route-poi',
+    'route-poi-minor',
+  ],
 };
 
 const CATEGORY_LABELS = {
@@ -132,6 +156,11 @@ const CATEGORY_LABELS = {
   crossings: 'Pedestrian & Cycle Crossing',
   construction: 'Construction Works',
   shop: 'Local Shop / Landmark',
+  route: 'The Line to Bristol',
+  route_tunnel: 'Tunnel',
+  route_bridge: 'Viaduct',
+  route_poi: 'Along the Line',
+  pill: 'Pill Station',
   poi: 'Key Feature',
 };
 
@@ -150,7 +179,9 @@ const state = {
     landscaping: true,
     shops: true,
     construction: false,
+    route: true,
   },
+  route: null,
 };
 
 // ==========================================================================
@@ -220,6 +251,15 @@ async function registerMapIcons(map) {
         <circle cx="20" cy="20" r="16" fill="#0d9488" stroke="#ffffff" stroke-width="3"/>
         <path d="M10 24c3-6 17-6 20 0M10 18h20" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round"/>
       </svg>`,
+    'icon-station-small': `
+      <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 40 40">
+        <circle cx="20" cy="20" r="15" fill="#475569" stroke="#ffffff" stroke-width="3.5"/>
+        <path d="M10 16h20M10 24h20M16 11l8 5-8 8 8 5" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>`,
+    'icon-junction': `
+      <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+        <circle cx="16" cy="16" r="9" fill="#ffffff" stroke="#0f172a" stroke-width="4"/>
+      </svg>`,
     'icon-works': `
       <svg xmlns="http://www.w3.org/2000/svg" width="44" height="44" viewBox="0 0 44 44">
         <polygon points="22,6 39,35 5,35" fill="#f59e0b" stroke="#78350f" stroke-width="3" stroke-linejoin="round"/>
@@ -255,7 +295,7 @@ async function registerMapIcons(map) {
   };
 
   await Promise.all(
-    Object.entries(icons).map(([id, svg]) => loadSvgIcon(map, id, svg, id === 'icon-station' ? 56 : 44))
+    Object.entries(icons).map(([id, svg]) => loadSvgIcon(map, id, svg, id === 'icon-station' ? 56 : id === 'icon-junction' ? 32 : 44))
   );
 }
 
@@ -267,7 +307,7 @@ const map = new maplibregl.Map({
   style: OPENFREEMAP_STYLES[state.styleKey],
   center: TOUR_VIEWS.overview.center,
   zoom: TOUR_VIEWS.overview.zoom,
-  minZoom: 13.5,
+  minZoom: 9,
   maxZoom: 20,
   attributionControl: true,
 });
@@ -296,12 +336,19 @@ async function addCustomLayers(generation = state.styleGeneration) {
     });
   }
 
+  if (state.route && !map.getSource('route')) {
+    map.addSource('route', { type: 'geojson', data: state.route });
+  }
+
   // Guard against duplicate layer insertion if already mounted on this style
   if (map.getLayer('landscaping-fill')) {
     syncLayerVisibility();
     syncModeOpacities();
     return;
   }
+
+  // 0. The line to Bristol Temple Meads and Pill station (beneath the detailed Portishead layers)
+  if (map.getSource('route')) addRouteLayers();
 
   // 1. Landscaping, SUDS & Newt Habitat (bottom-most custom layer)
   map.addLayer({
@@ -867,6 +914,163 @@ async function addCustomLayers(generation = state.styleGeneration) {
   bindFeatureInteractions();
 }
 
+// ==========================================================================
+// Route to Bristol Temple Meads & Pill Station
+// ==========================================================================
+const ROUTE_COLORS = ['match', ['get', 'subtype'],
+  'new_track', '#c8102e',
+  'upgraded', '#7c3aed',
+  'main_line', '#64748b',
+  '#64748b',
+];
+
+function addRouteLayers() {
+  const isLine = ['==', ['get', 'category'], 'route'];
+
+  map.addLayer({
+    id: 'route-casing',
+    type: 'line',
+    source: 'route',
+    filter: isLine,
+    layout: { 'line-cap': 'round', 'line-join': 'round' },
+    paint: {
+      'line-color': '#ffffff',
+      'line-width': ['interpolate', ['linear'], ['zoom'], 10, 4, 14, 8, 18, 14],
+      'line-opacity': 0.9,
+    },
+  });
+
+  map.addLayer({
+    id: 'route-line',
+    type: 'line',
+    source: 'route',
+    filter: isLine,
+    layout: { 'line-cap': 'round', 'line-join': 'round' },
+    paint: {
+      'line-color': ROUTE_COLORS,
+      'line-width': ['interpolate', ['linear'], ['zoom'], 10, 2.2, 14, 4.5, 18, 8],
+    },
+  });
+
+  map.addLayer({
+    id: 'route-tunnel',
+    type: 'line',
+    source: 'route',
+    filter: ['==', ['get', 'category'], 'route_tunnel'],
+    paint: {
+      'line-color': '#ffffff',
+      'line-width': ['interpolate', ['linear'], ['zoom'], 10, 1.2, 14, 2.5, 18, 4.5],
+      'line-dasharray': [1.2, 1.2],
+    },
+  });
+
+  map.addLayer({
+    id: 'route-bridge',
+    type: 'line',
+    source: 'route',
+    filter: ['==', ['get', 'category'], 'route_bridge'],
+    layout: { 'line-cap': 'butt' },
+    paint: {
+      'line-color': '#0f172a',
+      'line-width': ['interpolate', ['linear'], ['zoom'], 10, 1, 14, 2, 18, 3],
+      'line-gap-width': ['interpolate', ['linear'], ['zoom'], 10, 2.2, 14, 4.5, 18, 8],
+    },
+  });
+
+  map.addLayer({
+    id: 'pill-forecourt-fill',
+    type: 'fill',
+    source: 'route',
+    minzoom: 14.5,
+    filter: ['all', ['==', ['get', 'category'], 'pill'], ['==', ['get', 'subtype'], 'forecourt']],
+    paint: { 'fill-color': '#f5d08a', 'fill-opacity': 0.85 },
+  });
+
+  map.addLayer({
+    id: 'pill-forecourt-outline',
+    type: 'line',
+    source: 'route',
+    minzoom: 14.5,
+    filter: ['all', ['==', ['get', 'category'], 'pill'], ['==', ['get', 'subtype'], 'forecourt']],
+    paint: { 'line-color': '#b45309', 'line-width': 1.5 },
+  });
+
+  map.addLayer({
+    id: 'pill-platform-fill',
+    type: 'fill',
+    source: 'route',
+    minzoom: 14.5,
+    filter: ['all', ['==', ['get', 'category'], 'pill'], ['==', ['get', 'subtype'], 'platform']],
+    paint: { 'fill-color': '#334155', 'fill-outline-color': '#f59e0b' },
+  });
+
+  map.addLayer({
+    id: 'pill-ramp',
+    type: 'line',
+    source: 'route',
+    minzoom: 14.5,
+    filter: ['all', ['==', ['get', 'category'], 'pill'], ['==', ['get', 'subtype'], 'ramp']],
+    layout: { 'line-cap': 'round' },
+    paint: {
+      'line-color': '#0d9488',
+      'line-width': ['interpolate', ['linear'], ['zoom'], 15, 2.5, 18, 5.5],
+      'line-dasharray': [2.2, 1.4],
+    },
+  });
+
+  // Stations along the line
+  map.addLayer({
+    id: 'route-poi',
+    type: 'symbol',
+    source: 'route',
+    filter: ['all', ['==', ['get', 'category'], 'route_poi'],
+      ['in', ['get', 'subtype'], ['literal', ['station_new', 'station_existing', 'station_terminus']]]],
+    layout: {
+      'icon-image': ['match', ['get', 'subtype'], 'station_existing', 'icon-station-small', 'icon-station'],
+      'icon-size': ['interpolate', ['linear'], ['zoom'], 10, ['match', ['get', 'subtype'], 'station_existing', 0.55, 0.6], 16, ['match', ['get', 'subtype'], 'station_existing', 0.75, 0.9]],
+      'icon-allow-overlap': true,
+      'text-field': ['get', 'name'],
+      'text-font': ['Noto Sans Bold'],
+      'text-size': ['interpolate', ['linear'], ['zoom'], 10, 11, 16, 13],
+      'text-offset': [0, 1.3],
+      'text-anchor': 'top',
+      'text-optional': true,
+    },
+    paint: {
+      'text-color': '#0f172a',
+      'text-halo-color': '#ffffff',
+      'text-halo-width': 2,
+    },
+  });
+
+  // Junctions & landmarks (only when zoomed in a little)
+  map.addLayer({
+    id: 'route-poi-minor',
+    type: 'symbol',
+    source: 'route',
+    minzoom: 12.5,
+    filter: ['all', ['==', ['get', 'category'], 'route_poi'],
+      ['in', ['get', 'subtype'], ['literal', ['junction', 'landmark']]]],
+    layout: {
+      'icon-image': ['match', ['get', 'subtype'], 'landmark', 'icon-bridge', 'icon-junction'],
+      'icon-size': ['match', ['get', 'subtype'], 'landmark', 0.6, 0.55],
+      'icon-allow-overlap': true,
+      'text-field': ['get', 'name'],
+      'text-font': ['Noto Sans Regular'],
+      'text-size': 11,
+      'text-offset': [0, 1.2],
+      'text-anchor': 'top',
+      'text-max-width': 12,
+      'text-optional': true,
+    },
+    paint: {
+      'text-color': '#334155',
+      'text-halo-color': '#ffffff',
+      'text-halo-width': 1.8,
+    },
+  });
+}
+
 function syncModeOpacities() {
   if (state.mode === 'future') {
     if (map.getLayer('parking-fill')) map.setPaintProperty('parking-fill', 'fill-opacity', 0.92);
@@ -922,6 +1126,7 @@ function applyMode(mode) {
     state.layerVisibility.active_travel = true;
     state.layerVisibility.landscaping = true;
     state.layerVisibility.construction = false;
+    state.layerVisibility.route = true;
     setStatus('Showing before & after comparison · Click any feature for details');
   } else if (mode === 'future') {
     state.layerVisibility.new_roads = true;
@@ -952,6 +1157,14 @@ function applyMode(mode) {
 // Interactive Popups & Hover Feedback
 // ==========================================================================
 const INTERACTIVE_LAYERS = [
+  'route-poi',
+  'route-poi-minor',
+  'pill-platform-fill',
+  'pill-forecourt-fill',
+  'pill-ramp',
+  'route-tunnel',
+  'route-bridge',
+  'route-line',
   'poi-station',
   'poi-shops',
   'poi-active',
@@ -1076,16 +1289,24 @@ function goToTour(key, { animate = true, updateHash = false } = {}) {
 
   document.querySelectorAll('.tour-btn').forEach((b) => b.classList.toggle('is-active', b.dataset.tour === key));
 
-  const opts = {
-    center: view.center,
-    zoom: view.zoom,
-    pitch: state.tilted ? Math.max(view.pitch, 45) : view.pitch,
-    bearing: view.bearing,
-  };
-  if (!animate || reducedMotion.matches) {
-    map.jumpTo(opts);
+  if (view.bounds) {
+    const pad = isSmallScreen.matches ? 30 : { top: 40, bottom: 60, left: 380, right: 60 };
+    const camera = map.cameraForBounds(view.bounds, { padding: pad }) || {};
+    const opts = { ...camera, pitch: 0, bearing: 0 };
+    if (!animate || reducedMotion.matches) map.jumpTo(opts);
+    else map.flyTo({ ...opts, duration: 1200, essential: true });
   } else {
-    map.flyTo({ ...opts, duration: 950, essential: true });
+    const opts = {
+      center: view.center,
+      zoom: view.zoom,
+      pitch: state.tilted ? Math.max(view.pitch, 45) : view.pitch,
+      bearing: view.bearing,
+    };
+    if (!animate || reducedMotion.matches) {
+      map.jumpTo(opts);
+    } else {
+      map.flyTo({ ...opts, duration: 950, essential: true });
+    }
   }
   setStatus(view.status);
 
@@ -1095,8 +1316,9 @@ function goToTour(key, { animate = true, updateHash = false } = {}) {
   }
 
   if (view.featureName && state.geojson) {
-    const feat = state.geojson.features.find((f) => f.properties.name === view.featureName);
-    if (feat) openFeaturePopup(feat, view.center);
+    const all = state.geojson.features.concat(state.route ? state.route.features : []);
+    const feat = all.find((f) => f.properties.name === view.featureName);
+    if (feat) openFeaturePopup(feat, feat.geometry.type === 'Point' ? feat.geometry.coordinates : view.center);
   } else {
     popup.remove();
   }
@@ -1213,6 +1435,11 @@ window.addEventListener('hashchange', () => {
 
 let initialHashApplied = false;
 
+const routePromise = fetch('data/route.geojson')
+  .then((resp) => (resp.ok ? resp.json() : null))
+  .then((data) => { state.route = data; return data; })
+  .catch((err) => { console.error('Failed to load route GeoJSON:', err); return null; });
+
 const geojsonPromise = fetch('data/portishead-layout.geojson')
   .then((resp) => {
     if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
@@ -1233,6 +1460,7 @@ map.on('style.load', async () => {
   if (!state.geojson) {
     await geojsonPromise;
   }
+  await routePromise;
   if (gen === state.styleGeneration && state.geojson) {
     await addCustomLayers(gen);
   }
