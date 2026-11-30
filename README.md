@@ -1,19 +1,22 @@
 # Portishead Line: New Stations & Road Layout (unofficial map)
 
-An interactive map of the reopening Portishead railway: the route to Bristol Temple Meads, the new stations at Portishead and Pill, and the road changes around the Harbour Road / Quays Avenue roundabout. You can compare today's roads with the new layout, switch layers on and off, and jump to the main changes.
+An interactive map of the reopening Portishead railway: the route to Bristol Temple Meads, the new stations at Portishead and Pill, and the road changes around the Harbour Road / Quays Avenue roundabout. You can compare today's roads with the new layout, switch layers on and off, jump to the main changes, and ride the line in 3D.
 
 **Unofficial.** Made by a local resident from published plans and information boards. It is not produced or endorsed by Network Rail, GWR, North Somerset Council or the West of England Mayoral Combined Authority. Positions are approximate.
 
-## Sharing links to specific changes
+Official updates: [Network Rail – The Portishead Line](https://www.networkrail.co.uk/running-the-railway/our-routes/western/the-portishead-line/)
+
+## Shareable links
 
 Each "Key changes" view has its own link, for example:
 
+- `…/portishead-railway/#ride`: opens the 3D ride along the line, ready to play
 - `…/portishead-railway/#line`: the whole line to Bristol Temple Meads
 - `…/portishead-railway/#pill`: the new Pill station
 - `…/portishead-railway/#roundabout`: the moved roundabout and Phoenix Way
 - `…/portishead-railway/#station`: the station and Car Park A
 - `…/portishead-railway/#quays`: Quays Avenue bus stops and crossing
-- `…/portishead-railway/#boulevard`: Car Park B and the footpath/cycleway
+- `…/portishead-railway/#boulevard`: Car Park B and the walking/cycling route
 - `…/portishead-railway/#south`: Quays Avenue south of the station
 - `…/portishead-railway/#trinity`: Trinity Primary School footbridge
 
@@ -33,7 +36,7 @@ Then open <http://localhost:8000>. The page has to be served over HTTP, not open
 
 - `index.html`, `styles.css`, `app.js`: the page (plain HTML/CSS/JS, MapLibre GL JS from unpkg)
 - `data/portishead-layout.geojson`: the traced Portishead layout (roads, station, car parks, crossings, landscaping, local landmarks)
-- `data/route.geojson`: the line to Temple Meads (from OpenStreetMap) and the Pill station platform, ramp and forecourt
+- `data/route.geojson`: the line to Temple Meads (from OpenStreetMap), the 3D ride path, and the Pill station platform, ramp and forecourt
 - `social-preview.png`: the image shown when the link is shared
 - `run.sh`: starts a local Python HTTP server on port 8000
 
@@ -47,3 +50,7 @@ Then open <http://localhost:8000>. The page has to be served over HTTP, not open
 - [Portishead Railway Group](https://portisheadrailwaygroup.org/) news and construction updates
 
 The source drawings aren't included in this repository because they're based on Ordnance Survey mapping that can't be redistributed. Follow the links above instead.
+
+3D terrain for the ride: [Mapterhorn](https://mapterhorn.com/attribution).
+
+Background map: [OpenFreeMap](https://openfreemap.org/) © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).

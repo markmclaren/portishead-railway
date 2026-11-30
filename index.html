@@ -158,6 +158,13 @@
         <!-- Key Locations / Guided Views -->
         <section class="panel-section">
           <h2>Explore</h2>
+          <button type="button" id="btn-ride" class="ride-cta">
+            <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg>
+            <span>
+              <span class="ride-cta-title">Ride the line in 3D</span>
+              <span class="ride-cta-meta">Portishead to Temple Meads in 90 seconds</span>
+            </span>
+          </button>
           <ul class="tour-list">
             <li>
               <button type="button" class="tour-btn" data-tour="overview">
@@ -263,6 +270,30 @@
     <main class="map-stage">
       <div id="map" tabindex="-1" aria-label="Interactive map of future Portishead station and road layout"></div>
 
+      <!-- Ride the line controls -->
+      <div id="ride-bar" class="ride-bar" role="group" aria-label="Ride the line controls" hidden>
+        <button type="button" id="ride-play" class="ride-play" aria-label="Pause" data-state="playing">
+          <svg class="icon-pause" aria-hidden="true" viewBox="0 0 24 24" width="20" height="20"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor"/></svg>
+          <svg class="icon-play" aria-hidden="true" viewBox="0 0 24 24" width="20" height="20"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg>
+        </button>
+        <div class="ride-info">
+          <div class="ride-text">
+            <span id="ride-now" class="ride-now" aria-live="polite">Leaving Portishead Station</span>
+            <span id="ride-next" class="ride-next"></span>
+          </div>
+          <input id="ride-progress" class="ride-progress" type="range" min="0" max="1000" value="0" aria-label="Position along the line">
+        </div>
+        <label class="visually-hidden" for="ride-speed">Speed</label>
+        <select id="ride-speed" class="ride-speed">
+          <option value="0.5">Slow</option>
+          <option value="1" selected>Normal</option>
+          <option value="2">Fast</option>
+        </select>
+        <button type="button" id="ride-exit" class="ride-exit" aria-label="Exit ride">
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+
       <!-- Compact Hover / Status Pill -->
       <div id="status-pill" class="status-pill" aria-live="polite">
         <span class="status-dot" aria-hidden="true"></span>
@@ -305,6 +336,7 @@
       </ul>
 
       <h3>Map data</h3>
+      <p>The 3D ride uses terrain from <a href="https://mapterhorn.com/attribution" target="_blank" rel="noopener noreferrer">Mapterhorn</a>. It's a camera following the track, not real photos, and the trains, signals and new stations aren't modelled.</p>
       <p>Background map by <a href="https://openfreemap.org/" target="_blank" rel="noopener noreferrer">OpenFreeMap</a> &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a>, displayed with <a href="https://maplibre.org/" target="_blank" rel="noopener noreferrer">MapLibre GL JS</a>.</p>
       <p>Spotted something wrong? Let me know in the Facebook thread.</p>
     </div>

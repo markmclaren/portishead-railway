@@ -563,6 +563,152 @@ input[type="checkbox"][switch]:focus-visible {
 .key-upgraded { background: #7c3aed; }
 .key-main { background: #64748b; }
 
+/* Ride the line */
+.ride-cta {
+  width: 100%;
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 10px;
+  background: #c8102e;
+  color: #ffffff;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
+}
+
+.ride-cta:hover {
+  background: #a50d26;
+}
+
+.ride-cta > span {
+  display: flex;
+  flex-direction: column;
+}
+
+.ride-cta-title {
+  font-weight: 700;
+  font-size: 0.86rem;
+}
+
+.ride-cta-meta {
+  font-size: 0.72rem;
+  opacity: 0.9;
+}
+
+.status-pill[hidden],
+.ride-bar[hidden] {
+  display: none;
+}
+
+.ride-bar {
+  position: absolute;
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);
+  width: min(620px, calc(100vw - 24px));
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  border: 1px solid var(--border-color);
+  box-shadow: var(--shadow-elevated);
+  backdrop-filter: blur(10px);
+  z-index: 5;
+}
+
+.ride-play {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #c8102e;
+  color: #ffffff;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.ride-play[data-state="playing"] .icon-play,
+.ride-play[data-state="paused"] .icon-pause {
+  display: none;
+}
+
+.ride-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ride-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+
+.ride-now {
+  font-weight: 700;
+  font-size: 0.86rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ride-next {
+  font-size: 0.74rem;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ride-progress {
+  width: 100%;
+  accent-color: #c8102e;
+  margin: 0;
+}
+
+.ride-speed {
+  flex-shrink: 0;
+  min-height: 34px;
+  border-radius: 8px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+  font-size: 0.78rem;
+  padding: 0 6px;
+}
+
+.ride-exit {
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  border: 1px solid var(--border-color);
+  background: transparent;
+  color: var(--text-primary);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+@media (max-width: 760px) {
+  .ride-bar {
+    bottom: 42px; /* keep the map credits visible below */
+    gap: 8px;
+    padding: 8px 10px;
+  }
+}
+
 /* Share button spans the full row under the two other buttons */
 #btn-share {
   grid-column: 1 / -1;

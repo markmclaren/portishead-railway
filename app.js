@@ -309,6 +309,7 @@ const map = new maplibregl.Map({
   zoom: TOUR_VIEWS.overview.zoom,
   minZoom: 9,
   maxZoom: 20,
+  maxPitch: 80,
   attributionControl: true,
 });
 
@@ -1286,6 +1287,7 @@ function expandPanel(moveFocus) {
 function goToTour(key, { animate = true, updateHash = false } = {}) {
   const view = TOUR_VIEWS[key];
   if (!view) return;
+  if (ride.active) exitRide({ flyOut: false });
 
   document.querySelectorAll('.tour-btn').forEach((b) => b.classList.toggle('is-active', b.dataset.tour === key));
 
@@ -1326,6 +1328,7 @@ function goToTour(key, { animate = true, updateHash = false } = {}) {
 
 function tourFromHash() {
   const key = decodeURIComponent(location.hash.replace(/^#/, ''));
+  if (key === 'ride') return 'ride';
   return Object.hasOwn(TOUR_VIEWS, key) ? key : null;
 }
 
@@ -1333,6 +1336,288 @@ function flashButton(btn, text) {
   const original = btn.textContent;
   btn.textContent = text;
   setTimeout(() => { btn.textContent = original; }, 1800);
+}
+
+// ==========================================================================
+// Ride the Line: 3D fly-along from Portishead to Bristol Temple Meads
+// ==========================================================================
+const TERRAIN_TILEJSON = 'https://tiles.mapterhorn.com/tilejson.json';
+const RIDE_BASE_SECONDS = 90; // whole journey at "Normal" speed
+
+const ride = {
+  active: false,
+  playing: false,
+  path: null,
+  cum: null,
+  total: 0,
+  d: 0,
+  speed: 1,
+  last: 0,
+  bearing: null,
+  stops: [],
+  spans: [],
+  raf: 0,
+  restorePanel: false,
+};
+
+const KX = Math.cos((51.46 * Math.PI) / 180) * 111320;
+const KY = 110540;
+const segDist = (a, b) => Math.hypot((b[0] - a[0]) * KX, (b[1] - a[1]) * KY);
+
+function alongDistance(pt) {
+  // Distance along the ride path of the closest point to pt
+  let best = Infinity;
+  let bestD = 0;
+  for (let i = 0; i < ride.path.length - 1; i++) {
+    const a = ride.path[i];
+    const b = ride.path[i + 1];
+    const ax = (b[0] - a[0]) * KX;
+    const ay = (b[1] - a[1]) * KY;
+    const px = (pt[0] - a[0]) * KX;
+    const py = (pt[1] - a[1]) * KY;
+    const len2 = ax * ax + ay * ay || 1;
+    const t = Math.max(0, Math.min(1, (px * ax + py * ay) / len2));
+    const dx = px - ax * t;
+    const dy = py - ay * t;
+    const dist = Math.hypot(dx, dy);
+    if (dist < best) {
+      best = dist;
+      bestD = ride.cum[i] + Math.sqrt(len2) * t;
+    }
+  }
+  return bestD;
+}
+
+function prepareRide() {
+  if (ride.path) return true;
+  const feat = state.route && state.route.features.find((f) => f.properties.category === 'ride_path');
+  if (!feat) return false;
+  ride.path = feat.geometry.coordinates;
+  ride.cum = [0];
+  for (let i = 1; i < ride.path.length; i++) {
+    ride.cum.push(ride.cum[i - 1] + segDist(ride.path[i - 1], ride.path[i]));
+  }
+  ride.total = ride.cum[ride.cum.length - 1];
+
+  ride.stops = [{ name: 'Portishead Station', d: 0 }];
+  ride.spans = [];
+  for (const f of state.route.features) {
+    const { category, name } = f.properties;
+    if (category === 'route_poi') {
+      ride.stops.push({ name: name.replace(' (new)', ''), d: alongDistance(f.geometry.coordinates) });
+    } else if (category === 'route_tunnel' || category === 'route_bridge') {
+      const c = f.geometry.coordinates;
+      const a = alongDistance(c[0]);
+      const b = alongDistance(c[c.length - 1]);
+      ride.spans.push({ name, from: Math.min(a, b), to: Math.max(a, b), tunnel: category === 'route_tunnel' });
+      ride.stops.push({ name, d: Math.min(a, b) });
+    }
+  }
+  ride.stops.sort((x, y) => x.d - y.d);
+  return true;
+}
+
+function pointAt(d) {
+  const { path, cum } = ride;
+  if (d <= 0) return path[0];
+  if (d >= ride.total) return path[path.length - 1];
+  let lo = 0;
+  let hi = cum.length - 1;
+  while (hi - lo > 1) {
+    const mid = (lo + hi) >> 1;
+    if (cum[mid] <= d) lo = mid; else hi = mid;
+  }
+  const t = (d - cum[lo]) / (cum[hi] - cum[lo] || 1);
+  return [path[lo][0] + (path[hi][0] - path[lo][0]) * t, path[lo][1] + (path[hi][1] - path[lo][1]) * t];
+}
+
+function bearingOf(a, b) {
+  return (Math.atan2((b[0] - a[0]) * KX, (b[1] - a[1]) * KY) * 180) / Math.PI;
+}
+
+function angleDelta(target, current) {
+  return ((target - current + 540) % 360) - 180;
+}
+
+function enableTerrain() {
+  try {
+    if (!map.getSource('terrain-dem')) {
+      map.addSource('terrain-dem', { type: 'raster-dem', url: TERRAIN_TILEJSON, tileSize: 512 });
+    }
+    map.setTerrain({ source: 'terrain-dem', exaggeration: 1.3 });
+  } catch (err) {
+    console.warn('3D terrain unavailable:', err);
+  }
+}
+
+function disableTerrain() {
+  try {
+    map.setTerrain(null);
+  } catch (err) {
+    /* style may be mid-reload */
+  }
+}
+
+function ensureTrainLayer() {
+  const data = { type: 'Feature', geometry: { type: 'Point', coordinates: pointAt(ride.d) }, properties: {} };
+  if (!map.getSource('ride-train')) {
+    map.addSource('ride-train', { type: 'geojson', data });
+  }
+  if (!map.getLayer('ride-train')) {
+    map.addLayer({
+      id: 'ride-train',
+      type: 'circle',
+      source: 'ride-train',
+      paint: {
+        'circle-radius': 7,
+        'circle-color': '#c8102e',
+        'circle-stroke-color': '#ffffff',
+        'circle-stroke-width': 3,
+        'circle-pitch-alignment': 'map',
+      },
+    });
+  }
+}
+
+function formatKm(m) {
+  return m < 1000 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toFixed(1)} km`;
+}
+
+function updateRideUi() {
+  const nowEl = document.getElementById('ride-now');
+  const nextEl = document.getElementById('ride-next');
+  const progress = document.getElementById('ride-progress');
+  const playBtn = document.getElementById('ride-play');
+
+  const inSpan = ride.spans.find((s) => ride.d >= s.from && ride.d <= s.to);
+  let now;
+  if (ride.d >= ride.total - 1) now = 'Arrived at Bristol Temple Meads';
+  else if (inSpan) now = `${inSpan.tunnel ? 'In' : 'Crossing'} ${inSpan.name}`;
+  else {
+    const near = ride.stops.find((s) => Math.abs(s.d - ride.d) < 250);
+    const passed = [...ride.stops].reverse().find((s) => s.d <= ride.d);
+    now = near ? `Passing ${near.name}` : `After ${passed ? passed.name : 'Portishead'}`;
+  }
+  if (ride.d < 30) now = 'Leaving Portishead Station';
+  nowEl.textContent = now;
+
+  const next = ride.stops.find((s) => s.d > ride.d + 250);
+  nextEl.textContent = next ? `Next: ${next.name} · ${formatKm(next.d - ride.d)}` : `${formatKm(ride.total)} from Portishead`;
+  progress.value = String(Math.round((ride.d / ride.total) * 1000));
+  progress.setAttribute('aria-valuetext', `${formatKm(ride.d)} of ${formatKm(ride.total)}`);
+
+  playBtn.setAttribute('aria-label', ride.playing ? 'Pause' : 'Play');
+  playBtn.dataset.state = ride.playing ? 'playing' : 'paused';
+}
+
+function placeCamera(dt) {
+  const here = pointAt(ride.d);
+  const lookFrom = pointAt(Math.max(ride.d - 60, 0));
+  const lookTo = pointAt(Math.min(ride.d + 400, ride.total));
+  const target = bearingOf(lookFrom, lookTo);
+  if (ride.bearing === null || dt === null) ride.bearing = target;
+  else ride.bearing += angleDelta(target, ride.bearing) * Math.min(1, dt * 2.2);
+
+  const ahead = pointAt(Math.min(ride.d + 140, ride.total));
+  map.jumpTo({
+    center: ride.d >= ride.total - 140 ? here : ahead,
+    zoom: 15.6,
+    pitch: 72,
+    bearing: ride.bearing,
+  });
+  const src = map.getSource('ride-train');
+  if (src) src.setData({ type: 'Feature', geometry: { type: 'Point', coordinates: here }, properties: {} });
+  updateRideUi();
+}
+
+function rideFrame(ts) {
+  if (!ride.active) return;
+  const dt = ride.last ? Math.min((ts - ride.last) / 1000, 0.1) : 0;
+  ride.last = ts;
+  if (ride.playing) {
+    ride.d += (ride.total / RIDE_BASE_SECONDS) * ride.speed * dt;
+    if (ride.d >= ride.total) {
+      ride.d = ride.total;
+      ride.playing = false;
+    }
+    placeCamera(dt);
+  }
+  ride.raf = requestAnimationFrame(rideFrame);
+}
+
+function playRide() {
+  if (ride.d >= ride.total) ride.d = 0;
+  ride.playing = true;
+  ride.last = 0;
+  updateRideUi();
+}
+
+function pauseRide() {
+  ride.playing = false;
+  updateRideUi();
+}
+
+function startRide({ autoplay = true } = {}) {
+  if (!prepareRide()) return;
+  popup.remove();
+  ride.active = true;
+  ride.bearing = null;
+  if (ride.d >= ride.total) ride.d = 0;
+
+  const panel = document.getElementById('control-panel');
+  ride.restorePanel = !panel.classList.contains('is-collapsed');
+  if (ride.restorePanel) collapsePanel(false);
+  document.getElementById('status-pill').hidden = true;
+  document.getElementById('ride-bar').hidden = false;
+  document.querySelectorAll('.tour-btn').forEach((b) => b.classList.remove('is-active'));
+
+  enableTerrain();
+  ensureTrainLayer();
+  placeCamera(null);
+  history.replaceState(null, '', `${location.pathname}${location.search}#ride`);
+
+  cancelAnimationFrame(ride.raf);
+  ride.last = 0;
+  ride.raf = requestAnimationFrame(rideFrame);
+  if (autoplay) playRide(); else pauseRide();
+  document.getElementById('ride-play').focus();
+}
+
+function exitRide({ flyOut = true } = {}) {
+  if (!ride.active) return;
+  ride.active = false;
+  ride.playing = false;
+  cancelAnimationFrame(ride.raf);
+  disableTerrain();
+  if (map.getLayer('ride-train')) map.removeLayer('ride-train');
+  if (map.getSource('ride-train')) map.removeSource('ride-train');
+  document.getElementById('ride-bar').hidden = true;
+  document.getElementById('status-pill').hidden = false;
+  if (ride.restorePanel && !isSmallScreen.matches) expandPanel(false);
+  if (flyOut) goToTour('line', { animate: true, updateHash: true });
+}
+
+function wireRideControls() {
+  document.getElementById('btn-ride').addEventListener('click', () => startRide({ autoplay: true }));
+  document.getElementById('ride-play').addEventListener('click', () => (ride.playing ? pauseRide() : playRide()));
+  document.getElementById('ride-exit').addEventListener('click', () => exitRide());
+  document.getElementById('ride-speed').addEventListener('change', (e) => {
+    ride.speed = Number(e.target.value) || 1;
+  });
+  const progress = document.getElementById('ride-progress');
+  progress.addEventListener('input', () => {
+    if (!ride.active) return;
+    ride.d = (Number(progress.value) / 1000) * ride.total;
+    placeCamera(null);
+  });
+  // If someone grabs the map mid-ride, pause so we don't fight them
+  map.on('dragstart', (e) => {
+    if (ride.active && e.originalEvent) pauseRide();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (!ride.active) return;
+    if (e.key === 'Escape') exitRide();
+  });
 }
 
 // ==========================================================================
@@ -1428,9 +1713,12 @@ wireControls();
 // On phones the panel would cover the map, so start with it closed
 if (isSmallScreen.matches) collapsePanel(false);
 
+wireRideControls();
+
 window.addEventListener('hashchange', () => {
   const key = tourFromHash();
-  if (key) goToTour(key, { animate: true });
+  if (key === 'ride') { if (!ride.active) startRide({ autoplay: false }); }
+  else if (key) goToTour(key, { animate: true });
 });
 
 let initialHashApplied = false;
@@ -1465,9 +1753,15 @@ map.on('style.load', async () => {
     await addCustomLayers(gen);
   }
   // Open a shared link (e.g. #roundabout) at the right place, once
+  // Basemap switched mid-ride: put terrain and the train marker back
+  if (ride.active) {
+    enableTerrain();
+    ensureTrainLayer();
+  }
   if (!initialHashApplied && state.geojson) {
     initialHashApplied = true;
     const key = tourFromHash();
-    if (key) goToTour(key, { animate: false });
+    if (key === 'ride') startRide({ autoplay: false });
+    else if (key) goToTour(key, { animate: false });
   }
 });
