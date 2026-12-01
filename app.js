@@ -1365,6 +1365,28 @@ function tourFromHash() {
 // Ride the Line: 3D fly-along from Portishead to Bristol Temple Meads
 // ==========================================================================
 const TERRAIN_TILEJSON = 'https://tiles.mapterhorn.com/tilejson.json';
+// Display terrain: Environment Agency LiDAR surface (trees, hedges, roofs) along
+// the line, built by tools/build_dsm_pmtiles.py, with bare ground further out.
+// Falls back to Mapterhorn if the file isn't there. The track-level profile
+// (sampleElevations) always uses Mapterhorn bare ground, because the surface
+// model has tree canopies and bridge decks in it.
+const SURFACE_TERRAIN_PMTILES = 'data/terrain-dsm.pmtiles';
+let displayTerrainUrl = null;
+const displayTerrainReady = (async () => {
+  try {
+    if (typeof pmtiles === 'undefined') throw new Error('pmtiles library not loaded');
+    const url = new URL(SURFACE_TERRAIN_PMTILES, location.href).href;
+    const archive = new pmtiles.PMTiles(url);
+    await archive.getHeader();
+    const protocol = new pmtiles.Protocol();
+    protocol.add(archive);
+    maplibregl.addProtocol('pmtiles', protocol.tile);
+    displayTerrainUrl = `pmtiles://${url}`;
+  } catch (err) {
+    console.info('Surface terrain unavailable, using Mapterhorn:', err.message);
+    displayTerrainUrl = TERRAIN_TILEJSON;
+  }
+})();
 const RIDE_BASE_SECONDS = 90; // whole journey at "Normal" speed
 const RIDE_CAMERAS = {
   aerial: { zoom: 15.6, pitch: 72, lookBack: 60, lookTo: 400, ahead: 140, turnRate: 2.2 },
@@ -1736,12 +1758,16 @@ function angleDelta(target, current) {
   return ((target - current + 540) % 360) - 180;
 }
 
-function enableTerrain() {
+async function enableTerrain() {
+  if (!displayTerrainUrl) {
+    await displayTerrainReady;
+    if (!state.terrain && !ride.active) return; // switched off while we waited
+  }
   try {
     if (!map.getSource('terrain-dem')) {
       map.addSource('terrain-dem', {
         type: 'raster-dem',
-        url: TERRAIN_TILEJSON,
+        url: displayTerrainUrl,
         tileSize: 512,
         encoding: 'terrarium',
       });
@@ -1752,7 +1778,7 @@ function enableTerrain() {
     if (!map.getSource('terrain-hillshade')) {
       map.addSource('terrain-hillshade', {
         type: 'raster-dem',
-        url: TERRAIN_TILEJSON,
+        url: displayTerrainUrl,
         tileSize: 512,
         encoding: 'terrarium',
       });

@@ -1,0 +1,47 @@
+{
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "type": "Feature",
+   "properties": {
+    "name": "Clifton Suspension Bridge deck",
+    "buffer_m": 11.3,
+    "note": "DSM ignored within buffer_m of this line (deck would render as a wall)"
+   },
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      -2.626611,
+      51.455459
+     ],
+     [
+      -2.629596,
+      51.454287
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "name": "M5 Avonmouth Bridge deck",
+    "buffer_m": 32,
+    "note": "DSM ignored within buffer_m of this line (deck would render as a wall)"
+   },
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      -2.698238,
+      51.484356
+     ],
+     [
+      -2.686722,
+      51.494678
+     ]
+    ]
+   }
+  }
+ ]
+}

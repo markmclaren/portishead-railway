@@ -55,3 +55,43 @@ The source drawings aren't included in this repository because they're based on 
 3D terrain and hillshading for the ride: [Mapterhorn](https://mapterhorn.com/attribution).
 
 Background maps: [OpenFreeMap](https://openfreemap.org/) © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), and Esri World Imagery (Satellite basemap).
+
+## Surface terrain (trees and buildings along the line)
+
+The 3D view can use Environment Agency 1 m LiDAR so trees, hedges and buildings
+along the railway show in 3D. `tools/build_dsm_pmtiles.py` builds
+`data/terrain-dsm.pmtiles` (Terrarium-encoded, lossless WebP, 512 px tiles):
+
+1. From the [Defra Survey Data Download](https://environment.data.gov.uk/survey),
+   draw an area around the line and download **LIDAR Composite First Return DSM**
+   and **LIDAR Composite DTM** (2022, 1 m). The first-return DSM is the one that
+   includes tree canopies. Zips are fine, but unpacking the `.tif` files first
+   makes the build much faster.
+2. `pip install rasterio numpy pmtiles mercantile pillow shapely pyproj`
+3. `python3 tools/build_dsm_pmtiles.py --dsm path/to/dsm --dtm path/to/dtm --out data/terrain-dsm.pmtiles`
+
+How it's built:
+
+- The surface is used within 500 m of the line, fading to bare ground by 750 m
+  (`--corridor`, `--feather`).
+- The 6 m either side of the track is kept at ground level, so the ride camera
+  doesn't pass through tree canopies (`--carve`).
+- A surface model turns high bridge decks into solid walls down to the river.
+  `data/terrain-mask.geojson` lists the decks to ignore (currently the Clifton
+  Suspension Bridge and the M5 Avonmouth Bridge), each a line with a `buffer_m`.
+  The Clifton bridge is drawn by the app's own model instead.
+- LiDAR is sampled at z16 (about 0.75 m) and averaged down; tiles are written up
+  to z15 (`--output-maxzoom`). MapLibre zooms z15 in smoothly.
+- Ground continues 8 km beyond the line (`--margin`) so there's no visible edge.
+  Within 2 km it's the 1 m DTM; further out it's smoothed Mapterhorn ground
+  (`--detail-margin`, `--far-zoom`), which keeps those tiles small. In England
+  Mapterhorn matches the EA DTM to within about 10 cm.
+- The result is about 86 MB, under GitHub's 100 MB file limit. Each rebuild adds
+  another copy to the repo history, so for frequent rebuilds or a z16 version
+  (`--output-maxzoom 16`), host the file elsewhere (for example a Hugging Face
+  dataset, which serves range requests) and set `SURFACE_TERRAIN_PMTILES` in
+  `app.js` to its URL.
+
+If the file is missing, the map falls back to Mapterhorn. The track-level profile
+always uses Mapterhorn bare ground. Surface data: contains Environment Agency
+information © Environment Agency and/or database right, Open Government Licence.
