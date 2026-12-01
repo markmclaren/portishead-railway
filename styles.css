@@ -623,10 +623,52 @@ input[type="checkbox"][switch]:focus-visible {
 
 .status-pill[hidden],
 .ride-bar[hidden],
+.ride-gmaps[hidden],
 .ride-toggle[hidden],
 .ride-tunnel[hidden],
 .ride-underpass[hidden] {
   display: none;
+}
+
+/* Floating pill shown when the 3D ride is paused to open the spot in Google Maps 3D */
+.ride-gmaps {
+  position: absolute;
+  left: 50%;
+  bottom: 92px;
+  transform: translateX(-50%);
+  z-index: 6;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 36px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  box-shadow: var(--shadow-elevated);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  transition: background-color 0.14s ease, border-color 0.14s ease;
+}
+
+.ride-gmaps:hover {
+  background: var(--bg-hover);
+  border-color: var(--accent-color);
+}
+
+.ride-gmaps svg:first-child {
+  color: #c8102e;
+  flex-shrink: 0;
+}
+
+.ride-gmaps svg:last-child {
+  color: var(--text-secondary);
+  flex-shrink: 0;
 }
 
 /* Cab view under a road or footbridge overbridge */
@@ -874,12 +916,19 @@ input[type="checkbox"][switch]:focus-visible {
 @media (pointer: coarse) {
   .ride-toggle,
   .ride-speed,
-  .ride-exit {
+  .ride-exit,
+  .ride-gmaps {
     min-height: 40px;
   }
 }
 
 @media (max-width: 760px) {
+  .ride-gmaps {
+    bottom: 148px;
+    font-size: 0.76rem;
+    max-width: calc(100vw - 24px);
+  }
+
   .ride-bar {
     bottom: 42px; /* keep the map credits visible below */
     gap: 8px;

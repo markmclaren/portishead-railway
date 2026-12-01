@@ -11,6 +11,10 @@
 const TRUNK_COLOR = [92, 74, 58];
 const DRAW_RADIUS = 2500; // metres around the view centre; fog hides what's beyond
 const RECULL_DISTANCE = 300; // metres the view moves before the set is refreshed
+const TRUNK_CLEARANCE = 11.5; // metres from open-air track centreline kept free of trunks
+const CROWN_CLEARANCE = 10.0; // metres from open-air track centreline kept free of overhanging crowns/lobes
+const KX = 111320 * Math.cos((51.46 * Math.PI) / 180);
+const KY = 110540;
 
 // ------------------------------------------------------------ meshes ----
 // Unit shapes; each tree scales them in metres.
@@ -95,17 +99,75 @@ function rand(i, salt) {
   return ((x >>> 0) % 10000) / 10000;
 }
 
-function prepare(raw, exaggeration) {
+function buildTrackMatcher(segments) {
+  if (!segments || !segments.length) return null;
+  const segs = [];
+  for (const [a, b] of segments) {
+    const ax = a[0] * KX;
+    const ay = a[1] * KY;
+    const bx = b[0] * KX;
+    const by = b[1] * KY;
+    const dx = bx - ax;
+    const dy = by - ay;
+    const len2 = dx * dx + dy * dy;
+    if (len2 < 1e-6) continue;
+    segs.push({
+      ax,
+      ay,
+      dx,
+      dy,
+      len2,
+      minX: Math.min(ax, bx),
+      maxX: Math.max(ax, bx),
+      minY: Math.min(ay, by),
+      maxY: Math.max(ay, by),
+    });
+  }
+  if (!segs.length) return null;
+  const pad = 35;
+  return function distToTrack(px, py) {
+    let best2 = pad * pad;
+    for (let i = 0; i < segs.length; i++) {
+      const s = segs[i];
+      if (px < s.minX - pad || px > s.maxX + pad || py < s.minY - pad || py > s.maxY + pad) continue;
+      const t = Math.max(0, Math.min(1, ((px - s.ax) * s.dx + (py - s.ay) * s.dy) / s.len2));
+      const ex = px - (s.ax + s.dx * t);
+      const ey = py - (s.ay + s.dy * t);
+      const d2 = ex * ex + ey * ey;
+      if (d2 < best2) best2 = d2;
+    }
+    return best2 < pad * pad ? Math.sqrt(best2) : Infinity;
+  };
+}
+
+function prepare(raw, exaggeration, trackPath) {
   const n = raw.count;
-  const trunks = new Array(n);
-  const crowns = new Array(n);
+  const trunks = [];
+  const broadleaf = [];
+  const conifers = [];
   const lobes = [];
+  const distToTrack = buildTrackMatcher(trackPath);
+
   for (let i = 0; i < n; i++) {
+    const lon = raw.lon[i];
+    const lat = raw.lat[i];
+    const px = lon * KX;
+    const py = lat * KY;
+    const dTrack = distToTrack ? distToTrack(px, py) : Infinity;
+
+    // Keep the railway clearance envelope free of overgrown trackside trunks
+    if (dTrack < TRUNK_CLEARANCE) continue;
+
     const h = Math.min(raw.height[i], 40);
-    const r = Math.max(0.8, Math.min(raw.radius[i], 12));
+    let r = Math.max(0.8, Math.min(raw.radius[i], 12));
+    // Prune lineside crowns so branches don't overhang into the Cab camera windscreen
+    if (dTrack < 30) {
+      const maxR = Math.max(1.0, (dTrack - CROWN_CLEARANCE) / 1.12);
+      if (r > maxR) r = maxR;
+    }
     const conifer = raw.conifer[i] === 1;
     const ground = raw.ground[i] * exaggeration;
-    const pos = [raw.lon[i], raw.lat[i], ground];
+    const pos = [lon, lat, ground];
     const yaw = rand(i, 7) * 360;
     const ex = exaggeration;
 
@@ -120,11 +182,11 @@ function prepare(raw, exaggeration) {
       crownBase = h - crownHeight;
     }
     const trunkR = Math.max(0.15, Math.min(0.8, h * 0.025));
-    trunks[i] = {
+    trunks.push({
       pos,
       scale: [trunkR, trunkR, (crownBase + crownHeight * 0.3) * ex],
       yaw,
-    };
+    });
 
     // Colour: broadleaf mid greens, conifers darker and bluer, with variety
     const t = rand(i, 13);
@@ -142,32 +204,38 @@ function prepare(raw, exaggeration) {
         const ang = (rand(i, 61 + k) + k / count) * Math.PI * 2;
         const off = r * (0.35 + rand(i, 71 + k) * 0.2);
         const size = 0.55 + rand(i, 81 + k) * 0.2;
+        const ox = Math.cos(ang) * off;
+        const oy = Math.sin(ang) * off;
+        // Skip track-facing lobes that would overhang into the cab clearance envelope
+        if (dTrack < 30 && distToTrack(px + ox, py + oy) - r * size < CROWN_CLEARANCE) continue;
         const dz = (rand(i, 91 + k) - 0.45) * crownHeight * 0.45 * ex;
         const tint = 0.9 + rand(i, 101 + k) * 0.2;
         lobes.push({
           pos,
           yaw,
           color: color.map((c) => Math.round(Math.min(255, c * tint))),
-          translation: [Math.cos(ang) * off, Math.sin(ang) * off, mid + dz],
+          translation: [ox, oy, mid + dz],
           scale: [r * size, r * size, (crownHeight / 2) * size * ex],
         });
       }
     }
-    crowns[i] = conifer
-      ? { pos, conifer, color, yaw, translation: [0, 0, crownBase * ex], scale: [r, r, crownHeight * ex] }
-      : {
-          pos,
-          conifer,
-          color,
-          yaw,
-          translation: [0, 0, (crownBase + crownHeight / 2) * ex],
-          scale: [r * squash, r * (2 - squash), (crownHeight / 2) * ex],
-        };
+    if (conifer) {
+      conifers.push({ pos, conifer, color, yaw, translation: [0, 0, crownBase * ex], scale: [r, r, crownHeight * ex] });
+    } else {
+      broadleaf.push({
+        pos,
+        conifer,
+        color,
+        yaw,
+        translation: [0, 0, (crownBase + crownHeight / 2) * ex],
+        scale: [r * squash, r * (2 - squash), (crownHeight / 2) * ex],
+      });
+    }
   }
   return {
     trunks,
-    broadleaf: crowns.filter((c) => !c.conifer).concat(lobes),
-    conifers: crowns.filter((c) => c.conifer),
+    broadleaf: broadleaf.concat(lobes),
+    conifers,
   };
 }
 
@@ -239,7 +307,10 @@ function buildLayers(d, visible) {
  * @param {number} opts.exaggeration   the terrain exaggeration, so trees stand on the ground
  * @param {() => boolean} opts.isVisible  checked each frame; trees are only fetched once first needed
  */
-export function initTrees(map, { url = 'data/trees.json', exaggeration = 1, isVisible = () => true } = {}) {
+export function initTrees(
+  map,
+  { url = 'data/trees.json', exaggeration = 1, isVisible = () => true, getClearanceSegments = null } = {},
+) {
   if (typeof deck === 'undefined' || !deck.MapLibreOverlay) {
     console.info('Trees unavailable: deck.gl not loaded');
     return;
@@ -254,13 +325,18 @@ export function initTrees(map, { url = 'data/trees.json', exaggeration = 1, isVi
     const want = Boolean(isVisible());
     if (want && !data && !loading) {
       loading = true;
-      fetch(url)
-        .then((r) => {
+      const segsPromise = typeof getClearanceSegments === 'function'
+        ? Promise.resolve(getClearanceSegments()).catch(() => null)
+        : Promise.resolve(null);
+      Promise.all([
+        fetch(url).then((r) => {
           if (!r.ok) throw new Error(`${r.status} ${url}`);
           return r.json();
-        })
-        .then((raw) => {
-          data = prepare(raw, exaggeration);
+        }),
+        segsPromise,
+      ])
+        .then(([raw, segs]) => {
+          data = prepare(raw, exaggeration, segs);
           shown = !want; // force a refresh below
           update();
         })

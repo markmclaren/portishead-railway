@@ -2489,6 +2489,27 @@ function updateRideUi() {
 
   playBtn.setAttribute('aria-label', ride.playing ? 'Pause' : 'Play');
   playBtn.dataset.state = ride.playing ? 'playing' : 'paused';
+  updateGoogleMapsLink();
+}
+
+function googleMaps3dUrl() {
+  const c = map.getCenter();
+  const lat = c.lat.toFixed(6);
+  const lng = c.lng.toFixed(6);
+  const dist = Math.round(Math.max(150, Math.min(800, distanceForZoom(map.getZoom()) * 1.8)));
+  const heading = (((map.getBearing() % 360) + 360) % 360).toFixed(1);
+  const tilt = Math.min(70, Math.max(45, map.getPitch())).toFixed(1);
+  return `https://www.google.com/maps/@${lat},${lng},${dist}a,35y,${heading}h,${tilt}t/data=!3m1!1e3`;
+}
+
+function updateGoogleMapsLink() {
+  const el = document.getElementById('ride-gmaps');
+  if (!el) return;
+  const show = Boolean(ride.active && !ride.playing);
+  el.hidden = !show;
+  if (show) {
+    el.href = googleMaps3dUrl();
+  }
 }
 
 function cameraToCenterPx() {
@@ -2746,6 +2767,7 @@ function exitRide({ flyOut = true } = {}) {
   setTerrainEnabled(false);
   updateTunnelView(false);
   updateUnderpassView(false);
+  updateGoogleMapsLink();
   document.getElementById('ride-bar').hidden = true;
   document.getElementById('status-pill').hidden = false;
 
@@ -2794,6 +2816,10 @@ function wireRideControls() {
   // If someone grabs the map mid-ride, pause so we don't fight them
   map.on('dragstart', (e) => {
     if (ride.active && e.originalEvent) pauseRide();
+  });
+  // Keep the paused Google Maps 3D link synced if the user pans, zooms or rotates
+  map.on('moveend', () => {
+    if (ride.active && !ride.playing) updateGoogleMapsLink();
   });
   document.addEventListener('keydown', (e) => {
     if (!ride.active) return;
@@ -2951,9 +2977,24 @@ map.on('style.load', async () => {
   }
 });
 
+// Open-air railway segments (skipping tunnels so hilltops above tunnels keep their trees)
+async function openTrackSegments() {
+  await routePromise;
+  if (!prepareRide()) return null;
+  const tunnels = ride.structures.filter((s) => s.tunnel);
+  const segs = [];
+  for (let i = 0; i < ride.path.length - 1; i++) {
+    const midD = (ride.cum[i] + ride.cum[i + 1]) / 2;
+    if (tunnels.some((t) => midD > t.from + 8 && midD < t.to - 8)) continue;
+    segs.push([ride.path[i], ride.path[i + 1]]);
+  }
+  return segs;
+}
+
 // LiDAR trees as 3D models, shown with the other 3D models when LiDAR is enabled (see trees.js)
 const treesController = initTrees(map, {
   url: 'data/trees.json',
   exaggeration: TERRAIN_EXAGGERATION,
   isVisible: () => Boolean((ride.active || state.terrain) && state.layerVisibility.models && state.lidar),
+  getClearanceSegments: openTrackSegments,
 });
