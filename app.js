@@ -1,6 +1,8 @@
 // Portishead Station & Road Layout Interactive Map
 // Vanilla ES Module using MapLibre GL JS + OpenFreeMap (zero React)
 
+import { initTrees } from './trees.js';
+
 // Browsers without <input type="checkbox" switch> support show an ordinary checkbox.
 
 const OPENFREEMAP_STYLES = {
@@ -2357,4 +2359,11 @@ map.on('style.load', async () => {
     if (key === 'ride') startRide({ autoplay: false });
     else if (key) goToTour(key, { animate: false });
   }
+});
+
+// LiDAR trees as 3D models, shown with the other 3D models (see trees.js)
+initTrees(map, {
+  url: 'data/trees.json',
+  exaggeration: TERRAIN_EXAGGERATION,
+  isVisible: () => Boolean((ride.active || state.terrain) && state.layerVisibility.models),
 });

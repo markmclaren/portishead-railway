@@ -100,6 +100,23 @@ How it's built:
   dataset, which serves range requests) and set `SURFACE_TERRAIN_PMTILES` in
   `app.js` to its URL.
 
+### Trees as 3D models
+
+A terrain can't show a crown with air and a trunk under it, so trees are drawn
+as separate 3D models instead (`trees.js`, deck.gl instanced meshes): a trunk
+plus a lobed crown for broadleaf trees, a cone for conifers.
+
+1. `python3 tools/build_trees.py --dsm path/to/first-return --last path/to/last-return --dtm path/to/dtm --out data/trees.json`
+   finds each tree (crown peaks in the canopy height, crowns grown outwards
+   from them) and writes position, ground height, height, crown radius and
+   shape. About 58,000 trees along the corridor, 2 MB.
+2. Build the terrain with `--trees-as-objects`, so it keeps only ground and
+   buildings and the models don't sit inside a draped sheet.
+
+`trees.js` draws only trees within 2.5 km of the view, and they show with the
+other 3D models. Both scripts take `--area W S E N` for quick previews.
+Requires `scikit-image` as well.
+
 If the file is missing, the map falls back to Mapterhorn. The track-level profile
 always uses Mapterhorn bare ground. Surface data: contains Environment Agency
 information © Environment Agency and/or database right, Open Government Licence.

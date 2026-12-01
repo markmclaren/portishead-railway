@@ -243,6 +243,27 @@ def tree_weight(height, first_minus_last):
     return ndimage.gaussian_filter(veg.astype(np.float32), 2)
 
 
+def building_weight(height, first_minus_last, min_area=15):
+    """0..1 per pixel: how building-like the surface is (for --trees-as-objects).
+
+    Roofs are tall, single-return and planar (flat or pitched, so low curvature
+    rather than low slope), and at least shed-sized. Everything else above
+    ground (trees, bushes, cars, noise) is dropped from the terrain.
+    """
+    pen = ndimage.gaussian_filter((first_minus_last > 0.5).astype(np.float32), 1.5)
+    curv = np.abs(ndimage.laplace(ndimage.gaussian_filter(height, 0.7)))
+    cand = (height > 2.0) & (curv < 1.2) & (pen < 0.35)
+    cand = ndimage.binary_opening(cand, iterations=1)
+    lab, n = ndimage.label(cand)
+    if n == 0:
+        return np.zeros_like(height, dtype=np.float32)
+    area = ndimage.sum(cand, lab, np.arange(1, n + 1))
+    keep = np.isin(lab, np.nonzero(area >= min_area)[0] + 1)
+    keep = ndimage.binary_closing(keep, iterations=2)
+    keep = ndimage.binary_dilation(keep, iterations=1) & (height > 1.0)
+    return ndimage.gaussian_filter(keep.astype(np.float32), 0.7)
+
+
 def smoothstep(edge0, edge1, d):
     t = np.clip((d - edge0) / (edge1 - edge0), 0, 1)
     return t * t * (3 - 2 * t)
@@ -297,6 +318,9 @@ def main():
                          "needle-like noise in tree canopies while keeping building edges; 0 = off")
     ap.add_argument("--smooth-sigma", type=float, default=2.5,
                     help="Gaussian blur (pixels) after the median, rounding tree crowns; 0 = off")
+    ap.add_argument("--trees-as-objects", action="store_true",
+                    help="keep only buildings on the ground (needs --last): the app draws trees as 3D "
+                         "models from tools/build_trees.py")
     ap.add_argument("--building-median", type=int, default=3,
                     help="light median filter for non-tree surfaces when --last is given")
     ap.add_argument("--height-scale", type=float, default=1.0,
@@ -314,6 +338,8 @@ def main():
     dsm = Mosaic(a.dsm, "DSM")
     dtm = Mosaic(a.dtm, "DTM")
     last = Mosaic(a.last, "last-return DSM")
+    if a.trees_as_objects and not last.items:
+        sys.exit("--trees-as-objects needs --last to tell trees from buildings")
     if not last.items:
         print("note: no --last given, so buildings get the same smoothing as trees", file=sys.stderr)
     if not dsm.items:
@@ -415,9 +441,13 @@ def main():
                 trees = ndimage.gaussian_filter(trees, a.smooth_sigma)
             if last.items:
                 lp = last.read(wp, bp, size)
-                w = tree_weight(raw, np.nan_to_num(sp - lp, nan=0.0))
+                split = np.nan_to_num(sp - lp, nan=0.0)
                 built = ndimage.median_filter(raw, size=a.building_median) if a.building_median > 1 else raw
-                h = w * trees + (1 - w) * built
+                if a.trees_as_objects:
+                    h = building_weight(raw, split) * built
+                else:
+                    w = tree_weight(raw, split)
+                    h = w * trees + (1 - w) * built
             else:
                 h = trees
             h = h[p:-p, p:-p]
