@@ -18,12 +18,16 @@ Inputs (any mix of .tif / .asc files, folders, or the .zip files the Defra
 Survey Data Download portal gives you):
     --dsm  LIDAR Composite / National LiDAR Programme DSM 1 m tiles
     --dtm  (recommended) the matching DTM 1 m tiles
+    --last (recommended) LIDAR Composite Last Return DSM 1 m tiles. Pulses pass
+           partly through foliage but not roofs, so first minus last return
+           picks out trees: they get rounded, continuous canopies while
+           buildings keep their edges.
 
 Example:
     python3 tools/build_dsm_pmtiles.py --dsm ~/Downloads/dsm --dtm ~/Downloads/dtm \
         --out data/terrain-dsm.pmtiles
 
-Requires: pip install rasterio numpy pmtiles mercantile pillow shapely pyproj
+Requires: pip install rasterio numpy scipy pmtiles mercantile pillow shapely pyproj
 """
 import argparse
 import glob
@@ -40,6 +44,7 @@ import mercantile
 import numpy as np
 import rasterio
 import shapely
+from scipy import ndimage
 from PIL import Image
 from pmtiles.tile import Compression, TileType, zxy_to_tileid
 from pmtiles.writer import Writer
@@ -102,13 +107,13 @@ class Mosaic:
         bs = np.array([b for _, _, b in self.items])
         return bs[:, 0].min(), bs[:, 1].min(), bs[:, 2].max(), bs[:, 3].max()
 
-    def read(self, web_bounds, bng_bounds):
-        out = np.full((TILE, TILE), np.nan, dtype=np.float32)
-        dst_t = from_bounds(*web_bounds, TILE, TILE)
+    def read(self, web_bounds, bng_bounds, size=TILE):
+        out = np.full((size, size), np.nan, dtype=np.float32)
+        dst_t = from_bounds(*web_bounds, size, size)
         for ds, crs, b in self.items:
             if b[0] > bng_bounds[2] or b[2] < bng_bounds[0] or b[1] > bng_bounds[3] or b[3] < bng_bounds[1]:
                 continue
-            tmp = np.full((TILE, TILE), np.nan, dtype=np.float32)
+            tmp = np.full((size, size), np.nan, dtype=np.float32)
             nodata = ds.nodata if ds.nodata is not None else -9999
             reproject(
                 rasterio.band(ds, 1), tmp,
@@ -203,6 +208,13 @@ def upsample(coarse):
 MASK_FEATHER = 5.0
 
 
+def disk(d):
+    r = (d - 1) / 2
+    y, x = np.ogrid[-r:r + 1, -r:r + 1]
+    return x * x + y * y <= r * r + 0.5
+SMOOTH_PAD = 16
+
+
 def load_mask(path):
     if not path or not os.path.exists(path):
         return None
@@ -213,6 +225,22 @@ def load_mask(path):
              for f in fc["features"]]
     print(f"mask: {len(polys)} feature(s) from {os.path.basename(path)}", file=sys.stderr)
     return unary_union(polys) if polys else None
+
+
+def tree_weight(height, first_minus_last):
+    """0..1 per pixel: how tree-like the surface is.
+
+    Trees: tall, split returns (first above last), and rough. Roofs: tall but a
+    single return and locally flat. Roof edges also split returns, so the
+    evidence is smoothed and combined before thresholding.
+    """
+    pen = ndimage.gaussian_filter((first_minus_last > 0.5).astype(np.float32), 2)
+    m = ndimage.uniform_filter(height, 5)
+    rough = np.sqrt(np.clip(ndimage.uniform_filter(height * height, 5) - m * m, 0, None))
+    veg = (height > 1.5) & (pen > 0.35) & (rough > 0.8)
+    veg = ndimage.binary_opening(veg, iterations=1)
+    veg = ndimage.binary_closing(veg, iterations=3)
+    return ndimage.gaussian_filter(veg.astype(np.float32), 2)
 
 
 def smoothstep(edge0, edge1, d):
@@ -238,6 +266,8 @@ def main():
     here = os.path.dirname(os.path.abspath(__file__))
     ap.add_argument("--dsm", nargs="+", required=True, help="DSM rasters, folders or zips")
     ap.add_argument("--dtm", nargs="*", default=[], help="DTM rasters, folders or zips (recommended)")
+    ap.add_argument("--last", nargs="*", default=[],
+                    help="last-return DSM rasters (recommended): separates trees from buildings")
     ap.add_argument("--route", default=os.path.join(here, "..", "data", "route.geojson"))
     ap.add_argument("--mask", default=os.path.join(here, "..", "data", "terrain-mask.geojson"),
                     help="GeoJSON lines with a buffer_m property where the surface is ignored "
@@ -259,6 +289,21 @@ def main():
     ap.add_argument("--min-height", type=float, default=0.3, help="drop above-ground noise below this (m)")
     ap.add_argument("--quantize", type=float, default=1 / 64,
                     help="round heights to this step (m) for smaller files; coarser steps show as banding in hillshade")
+    ap.add_argument("--smooth-close", type=int, default=11,
+                    help="grey closing (pixels) on above-ground height before smoothing: fills the "
+                         "dips between neighbouring tree crowns so woodland reads as one canopy; 0 = off")
+    ap.add_argument("--smooth-median", type=int, default=5,
+                    help="median filter (pixels at --maxzoom) on above-ground height: removes the "
+                         "needle-like noise in tree canopies while keeping building edges; 0 = off")
+    ap.add_argument("--smooth-sigma", type=float, default=2.5,
+                    help="Gaussian blur (pixels) after the median, rounding tree crowns; 0 = off")
+    ap.add_argument("--building-median", type=int, default=3,
+                    help="light median filter for non-tree surfaces when --last is given")
+    ap.add_argument("--height-scale", type=float, default=1.0,
+                    help="multiply above-ground heights, e.g. 1/1.3 to cancel the app's terrain "
+                         "exaggeration for trees and buildings")
+    ap.add_argument("--area", type=float, nargs=4, metavar=("W", "S", "E", "N"),
+                    help="only build this lon/lat box (quick previews)")
     ap.add_argument("--minzoom", type=int, default=8)
     ap.add_argument("--maxzoom", type=int, default=16, help="zoom the LiDAR is sampled at")
     ap.add_argument("--output-maxzoom", type=int, default=15,
@@ -268,6 +313,9 @@ def main():
 
     dsm = Mosaic(a.dsm, "DSM")
     dtm = Mosaic(a.dtm, "DTM")
+    last = Mosaic(a.last, "last-return DSM")
+    if not last.items:
+        print("note: no --last given, so buildings get the same smoothing as trees", file=sys.stderr)
     if not dsm.items:
         sys.exit("No DSM rasters found")
     base = BaseTerrain(a.base)
@@ -279,6 +327,8 @@ def main():
     rb = route.bounds
     area_bng = (rb[0] - a.margin, rb[1] - a.margin, rb[2] + a.margin, rb[3] + a.margin)
     w, s, e, n = transform_bounds(BNG, CRS.from_epsg(4326), *area_bng)
+    if a.area:
+        w, s, e, n = a.area
     print(f"area: {w:.4f},{s:.4f},{e:.4f},{n:.4f}  zooms {a.minzoom}-{a.maxzoom}", file=sys.stderr)
 
     to_bng = Transformer.from_crs(3857, 27700, always_xy=True)
@@ -330,13 +380,50 @@ def main():
 
         w_corr = 1 - smoothstep(a.corridor, reach, dist)
         w_carve = 1 - smoothstep(a.carve, a.carve + a.carve_feather, dist)
-        height = np.clip(np.nan_to_num(surf - ground, nan=0.0), 0, a.max_height)
-        height[height < a.min_height] = 0
+        height = above_ground(web_bounds, bng_bounds, surf, ground)
         weight = w_corr * (1 - w_carve)
         if mask is not None and tile_box.distance(mask) < MASK_FEATHER:
             mcoarse = shapely.distance(shapely.points(bx, by), mask).reshape(g + 1, g + 1)
             weight = weight * smoothstep(0, MASK_FEATHER, upsample(mcoarse))
         return ground + height * weight
+
+    def above_ground(web_bounds, bng_bounds, surf, ground):
+        """Smoothed height of trees/buildings above the ground for one tile."""
+        if a.smooth_median <= 1 and a.smooth_sigma <= 0 and a.smooth_close <= 1:
+            h = np.clip(np.nan_to_num(surf - ground, nan=0.0), 0, a.max_height)
+        else:
+            # filter a padded window so tile edges match their neighbours
+            p = SMOOTH_PAD
+            res = (web_bounds[2] - web_bounds[0]) / TILE
+            wp = (web_bounds[0] - p * res, web_bounds[1] - p * res,
+                  web_bounds[2] + p * res, web_bounds[3] + p * res)
+            bp = transform_bounds(WEB, BNG, *wp)
+            bp = (bp[0] - 5, bp[1] - 5, bp[2] + 5, bp[3] + 5)
+            size = TILE + 2 * p
+            sp = dsm.read(wp, bp, size)
+            gp = dtm.read(wp, bp, size) if dtm.items else None
+            if gp is None or np.isnan(gp).all():
+                gp = np.pad(ground, p, mode="edge")
+            gp = np.where(np.isnan(gp), np.pad(ground, p, mode="edge"), gp)
+            raw = np.clip(np.nan_to_num(sp - gp, nan=0.0), 0, a.max_height)
+            trees = raw
+            if a.smooth_close > 1:
+                trees = ndimage.grey_closing(trees, footprint=disk(a.smooth_close))
+            if a.smooth_median > 1:
+                trees = ndimage.median_filter(trees, size=a.smooth_median)
+            if a.smooth_sigma > 0:
+                trees = ndimage.gaussian_filter(trees, a.smooth_sigma)
+            if last.items:
+                lp = last.read(wp, bp, size)
+                w = tree_weight(raw, np.nan_to_num(sp - lp, nan=0.0))
+                built = ndimage.median_filter(raw, size=a.building_median) if a.building_median > 1 else raw
+                h = w * trees + (1 - w) * built
+            else:
+                h = trees
+            h = h[p:-p, p:-p]
+        h = h * a.height_scale
+        h[h < a.min_height] = 0
+        return h
 
     writer_entries = []
 

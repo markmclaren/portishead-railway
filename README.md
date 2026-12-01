@@ -63,17 +63,25 @@ along the railway show in 3D. `tools/build_dsm_pmtiles.py` builds
 `data/terrain-dsm.pmtiles` (Terrarium-encoded, lossless WebP, 512 px tiles):
 
 1. From the [Defra Survey Data Download](https://environment.data.gov.uk/survey),
-   draw an area around the line and download **LIDAR Composite First Return DSM**
-   and **LIDAR Composite DTM** (2022, 1 m). The first-return DSM is the one that
-   includes tree canopies. Zips are fine, but unpacking the `.tif` files first
+   draw an area around the line and download **LIDAR Composite First Return DSM**,
+   **LIDAR Composite Last Return DSM** and **LIDAR Composite DTM** (2022, 1 m).
+   The first-return DSM includes tree canopies; the last-return one is used to
+   tell trees from buildings. Zips are fine, but unpacking the `.tif` files first
    makes the build much faster.
-2. `pip install rasterio numpy pmtiles mercantile pillow shapely pyproj`
-3. `python3 tools/build_dsm_pmtiles.py --dsm path/to/dsm --dtm path/to/dtm --out data/terrain-dsm.pmtiles`
+2. `pip install rasterio numpy scipy pmtiles mercantile pillow shapely pyproj`
+3. `python3 tools/build_dsm_pmtiles.py --dsm path/to/first-return --last path/to/last-return --dtm path/to/dtm --out data/terrain-dsm.pmtiles`
 
 How it's built:
 
 - The surface is used within 500 m of the line, fading to bare ground by 750 m
   (`--corridor`, `--feather`).
+- Raw canopy data makes trees look like spiky rocks, because heights jump
+  between neighbouring 1 m pixels. Trees are picked out where the first and
+  last returns differ (pulses pass partly through foliage but not roofs) and
+  the surface is rough. Gaps between their crowns are filled and the canopy is
+  rounded (`--smooth-close`, `--smooth-median`, `--smooth-sigma`). Buildings
+  only get a light filter, so roofs keep their edges. Add `--area W S E N` to
+  preview settings on a small patch in a few seconds.
 - The 6 m either side of the track is kept at ground level, so the ride camera
   doesn't pass through tree canopies (`--carve`).
 - A surface model turns high bridge decks into solid walls down to the river.
