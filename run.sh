@@ -1,2 +1,2 @@
 #!/bin/bash
-python3 -m http.server 8000
+exec node "$(dirname "$0")/tools/serve.mjs" "$@"

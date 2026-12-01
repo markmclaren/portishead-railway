@@ -30,7 +30,7 @@ Update the `og:url` and `og:image` lines near the top of `index.html`. Facebook 
 ./run.sh
 ```
 
-Then open <http://localhost:8000>. The page has to be served over HTTP, not opened as a file, because it loads `data/portishead-layout.geojson` and `data/route.geojson`.
+Then open <http://localhost:8000> (requires Node.js; pass a port number such as `./run.sh 8080` to override). The page has to be served over HTTP with byte-range (`Range`) support, not opened as a file or via `python3 -m http.server`, because it loads the GeoJSON files and streams `data/terrain-dsm.pmtiles` via HTTP range requests.
 
 ## Files
 
@@ -39,7 +39,7 @@ Then open <http://localhost:8000>. The page has to be served over HTTP, not open
 - `data/route.geojson`: the line to Temple Meads (from OpenStreetMap), the 3D ride path, the bridges and tunnels the ride uses to keep the train at track level, and the Pill station platform, ramp and forecourt
 - `data/landmarks.geojson`: simple 3D models of the Clifton Suspension Bridge, Ashton Gate Stadium and Bristol Temple Meads for the ride, built by `tools/build_landmarks.py` (needs `pip install shapely`) from OpenStreetMap footprints
 - `social-preview.png`: the image shown when the link is shared
-- `run.sh`: starts a local Python HTTP server on port 8000
+- `run.sh`: starts a local Node HTTP server (`tools/serve.mjs`) on port 8000 with HTTP Range support for PMTiles
 
 ## Sources
 
