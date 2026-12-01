@@ -2061,11 +2061,11 @@ async function enableTerrain() {
     if (typeof map.setSky === 'function') {
       map.setSky({
         'sky-color': '#7ec0f5',
-        'horizon-color': '#e6f2ff',
-        'fog-color': '#dcebfa',
+        'horizon-color': '#cfe4f8',
+        'fog-color': '#cfe4f8',
         'sky-horizon-blend': 0.5,
-        'horizon-fog-blend': 0.4,
-        'fog-ground-blend': 0.85,
+        'horizon-fog-blend': 0.8,
+        'fog-ground-blend': 1.0,
       });
     }
   } catch (err) {
