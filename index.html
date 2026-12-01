@@ -218,7 +218,7 @@
             <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg>
             <span>
               <span class="ride-cta-title">Ride the line in 3D</span>
-              <span class="ride-cta-meta">Portishead to Temple Meads in 90 seconds</span>
+              <span class="ride-cta-meta">Portishead to Temple Meads</span>
             </span>
           </button>
         </section>
@@ -249,9 +249,14 @@
             <button type="button" id="btn-tilt" class="secondary-btn" aria-pressed="false">3D View</button>
             <button type="button" id="btn-sources" class="secondary-btn">Sources &amp; Notes</button>
           </div>
+          <div id="lidar-row" class="layer-row models-row" hidden>
+            <span class="swatch swatch-terrain" aria-hidden="true"></span>
+            <label for="toggle-lidar">LiDAR surface (trees &amp; buildings)</label>
+            <input id="toggle-lidar" type="checkbox" switch checked>
+          </div>
           <div id="models-row" class="layer-row models-row" hidden>
             <span class="swatch swatch-models" aria-hidden="true"></span>
-            <label for="toggle-models">3D models (bridge, stadium, Temple Meads)</label>
+            <label for="toggle-models">3D models (bridges, stadium, Temple Meads)</label>
             <input id="toggle-models" type="checkbox" switch checked data-layer-group="models">
           </div>
         </section>
@@ -274,8 +279,58 @@
     <main class="map-stage">
       <div id="map" tabindex="-1" aria-label="Interactive map of future Portishead station and road layout"></div>
 
-      <!-- Cab view: shown while the train is in a tunnel -->
-      <div id="ride-tunnel" class="ride-tunnel" aria-hidden="true" hidden><span></span></div>
+      <!-- Cab view: overhead bridge soffit / arch when ducking under a road or footbridge -->
+      <div id="ride-underpass" class="ride-underpass" aria-hidden="true" hidden>
+        <div class="underpass-soffit"></div>
+        <div class="underpass-pier underpass-pier-l"></div>
+        <div class="underpass-pier underpass-pier-r"></div>
+        <div class="underpass-arch-frame"></div>
+      </div>
+
+      <!-- Cab view: arched tunnel interior with moving perspective ribs & growing daylight portal -->
+      <div id="ride-tunnel" class="ride-tunnel" aria-hidden="true" hidden>
+        <svg class="tunnel-scene" viewBox="0 0 1000 620" preserveAspectRatio="xMidYMid slice" focusable="false">
+          <defs>
+            <radialGradient id="tunnel-ambient" cx="50%" cy="54%" r="60%">
+              <stop offset="0%" stop-color="#29211b" stop-opacity="0.7"/>
+              <stop offset="48%" stop-color="#14100d" stop-opacity="0.96"/>
+              <stop offset="100%" stop-color="#070504" stop-opacity="1"/>
+            </radialGradient>
+            <radialGradient id="tunnel-headlight" cx="50%" cy="74%" r="48%">
+              <stop offset="0%" stop-color="#fff0cc" stop-opacity="0.34"/>
+              <stop offset="50%" stop-color="#fbbf24" stop-opacity="0.1"/>
+              <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
+            </radialGradient>
+            <radialGradient id="tunnel-daylight" cx="50%" cy="54%" r="50%">
+              <stop offset="0%" stop-color="#ffffff" stop-opacity="1"/>
+              <stop offset="55%" stop-color="#e8f3ff" stop-opacity="0.92"/>
+              <stop offset="100%" stop-color="#93c5fd" stop-opacity="0"/>
+            </radialGradient>
+          </defs>
+          <rect width="1000" height="620" fill="url(#tunnel-ambient)"/>
+          <!-- Perspective tunnel arch ribs (animated via JS from ride.d) -->
+          <g id="tunnel-rings" fill="none" stroke-linecap="round"></g>
+          <!-- Ballast & headlight wash -->
+          <polygon points="150,620 468,338 532,338 850,620" fill="#18130f" opacity="0.85"/>
+          <polygon points="100,620 445,338 555,338 900,620" fill="url(#tunnel-headlight)"/>
+          <!-- Perspective sleepers (animated via JS from ride.d) -->
+          <g id="tunnel-sleepers" stroke="#44392e" stroke-linecap="round"></g>
+          <!-- Converging steel rails -->
+          <line x1="355" y1="620" x2="486" y2="338" stroke="#cbd5e1" stroke-width="5" opacity="0.75"/>
+          <line x1="645" y1="620" x2="514" y2="338" stroke="#cbd5e1" stroke-width="5" opacity="0.75"/>
+          <line x1="355" y1="620" x2="486" y2="338" stroke="#fef3c7" stroke-width="1.6" opacity="0.7"/>
+          <line x1="645" y1="620" x2="514" y2="338" stroke="#fef3c7" stroke-width="1.6" opacity="0.7"/>
+          <!-- Far portal daylight arch (scales up as exit approaches) -->
+          <g id="tunnel-portal" transform="translate(500 338) scale(0.15)">
+            <ellipse cx="0" cy="-12" rx="145" ry="125" fill="url(#tunnel-daylight)" opacity="0.55"/>
+            <path d="M -56,42 L -56,-14 A 56,56 0 0 1 56,-14 L 56,42 Z" fill="#f0f7ff"/>
+          </g>
+        </svg>
+        <div class="ride-tunnel-hud">
+          <span class="ride-tunnel-name"></span>
+          <span class="ride-tunnel-meta"></span>
+        </div>
+      </div>
 
       <!-- Ride the line controls -->
       <div id="ride-bar" class="ride-bar" role="group" aria-label="Ride the line controls" hidden>
@@ -290,16 +345,17 @@
           </div>
           <input id="ride-progress" class="ride-progress" type="range" min="0" max="1000" value="0" aria-label="Position along the line">
         </div>
-        <button type="button" id="ride-models" class="ride-toggle" aria-pressed="true" aria-label="Show 3D models">Models</button>
+        <button type="button" id="ride-lidar" class="ride-toggle" aria-pressed="true" aria-label="LiDAR surface terrain">LiDAR</button>
+        <button type="button" id="ride-models" class="ride-toggle" aria-pressed="true" aria-label="Models: 3D landmarks and bridges">Models</button>
         <label class="visually-hidden" for="ride-view">Camera view</label>
         <select id="ride-view" class="ride-speed">
-          <option value="aerial" selected>Aerial</option>
-          <option value="cab">Cab view</option>
+          <option value="aerial">Aerial</option>
+          <option value="cab" selected>Cab view</option>
         </select>
         <label class="visually-hidden" for="ride-speed">Speed</label>
         <select id="ride-speed" class="ride-speed">
-          <option value="0.5">Slow</option>
-          <option value="1" selected>Normal</option>
+          <option value="0.5" selected>Slow</option>
+          <option value="1">Normal</option>
           <option value="2">Fast</option>
         </select>
         <button type="button" id="ride-exit" class="ride-exit" aria-label="Exit 3D ride and return to 2D map">
@@ -350,7 +406,7 @@
       </ul>
 
       <h3>Map data</h3>
-      <p>The 3D ride uses elevation terrain and hillshading from <a href="https://mapterhorn.com/attribution" target="_blank" rel="noopener noreferrer">Mapterhorn</a>. Trees, hedges and buildings along the line come from Environment Agency 1 m LiDAR (contains Environment Agency information © Environment Agency and/or database right, <a href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/" target="_blank" rel="noopener noreferrer">Open Government Licence</a>). It's a camera following the track, not real photos, and the trains, signals and new stations aren't modelled. The terrain is bare ground, so the track level is worked out from it, using the line's bridges and tunnels from OpenStreetMap; bridge decks are drawn simply and aren't to scale. The Clifton Suspension Bridge, Ashton Gate Stadium and Temple Meads are simplified models built from OpenStreetMap outlines, with approximate heights.</p>
+      <p>The 3D ride uses elevation terrain and hillshading from <a href="https://mapterhorn.com/attribution" target="_blank" rel="noopener noreferrer">Mapterhorn</a>, with optional Environment Agency 1 m LiDAR surface detail (trees, hedges and buildings; contains Environment Agency information © Environment Agency and/or database right, <a href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/" target="_blank" rel="noopener noreferrer">Open Government Licence</a>) that can be toggled on or off during the ride. It's a camera following the track, not real photos, and the trains, signals and new stations aren't modelled. The track-level profile is worked out from bare ground using the line's bridges, road overbridges and tunnels from OpenStreetMap; bridge decks and tunnel portals are drawn simply and aren't to scale. The Clifton Suspension Bridge, Ashton Gate Stadium and Temple Meads are simplified models built from OpenStreetMap outlines, with approximate heights.</p>
       <p>Vector basemaps by <a href="https://openfreemap.org/" target="_blank" rel="noopener noreferrer">OpenFreeMap</a> &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a>; satellite imagery by Esri World Imagery (Esri, Maxar, Earthstar Geographics, and the GIS User Community), displayed with <a href="https://maplibre.org/" target="_blank" rel="noopener noreferrer">MapLibre GL JS</a>.</p>
       <p>Spotted something wrong? Let me know in the Facebook thread.</p>
     </div>

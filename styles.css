@@ -622,32 +622,129 @@ input[type="checkbox"][switch]:focus-visible {
 }
 
 .status-pill[hidden],
-.ride-bar[hidden] {
+.ride-bar[hidden],
+.ride-toggle[hidden],
+.ride-tunnel[hidden],
+.ride-underpass[hidden] {
   display: none;
 }
 
-.ride-tunnel[hidden] {
-  display: none;
+/* Cab view under a road or footbridge overbridge */
+.ride-underpass {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  overflow: hidden;
+  --underpass-depth: 0;
+  background: radial-gradient(
+    ellipse 58% 48% at 50% 56%,
+    rgba(10, 12, 16, calc(var(--underpass-center, 0.14) * var(--underpass-depth))),
+    rgba(12, 14, 18, calc(0.74 * var(--underpass-depth))) 72%,
+    rgba(8, 9, 12, calc(0.92 * var(--underpass-depth))) 100%
+  );
 }
 
-/* Cab view in a tunnel: dark bore with a glimmer of the portal ahead */
+.underpass-soffit {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 26%;
+  background: linear-gradient(
+    180deg,
+    #1b1d22 0%,
+    #2b2f37 52%,
+    #17191e 82%,
+    transparent 100%
+  );
+  transform: translateY(calc((1 - var(--underpass-depth)) * -100%));
+  opacity: var(--underpass-depth);
+}
+
+.underpass-pier {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 16%;
+  opacity: calc(var(--underpass-depth) * 0.92);
+}
+
+.underpass-pier-l {
+  left: 0;
+  background: linear-gradient(90deg, #1b1917 0%, rgba(41, 37, 36, 0.85) 55%, transparent 100%);
+  transform: translateX(calc((1 - var(--underpass-depth)) * -100%));
+}
+
+.underpass-pier-r {
+  right: 0;
+  background: linear-gradient(270deg, #1b1917 0%, rgba(41, 37, 36, 0.85) 55%, transparent 100%);
+  transform: translateX(calc((1 - var(--underpass-depth)) * 100%));
+}
+
+/* When passing a masonry overbridge baked into the DEM, frame a crisp arched bridge opening */
+.underpass-arch-frame {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  background: radial-gradient(
+    ellipse 28% 30% at 50% 56%,
+    rgba(232, 242, 255, 0.22) 0%,
+    rgba(28, 25, 23, 0.92) 48%,
+    #12100e 78%
+  );
+}
+
+.ride-underpass.is-masonry-arch .underpass-arch-frame {
+  opacity: var(--underpass-depth);
+}
+
+/* Cab view in a tunnel: arched masonry bore, rails & growing daylight portal */
 .ride-tunnel {
   position: absolute;
   inset: 0;
   z-index: 4;
   pointer-events: none;
-  display: grid;
-  place-items: start center;
-  padding-top: 18vh;
-  background: radial-gradient(ellipse 22% 18% at 50% 46%, rgba(255, 236, 200, 0.16), rgba(18, 14, 12, 0.92) 55%, #0b0908 100%);
+  background: #070504;
+  overflow: hidden;
 }
 
-.ride-tunnel span {
-  color: rgba(255, 255, 255, 0.78);
+.tunnel-scene {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.ride-tunnel-hud {
+  position: absolute;
+  top: 22px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: rgba(12, 10, 9, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(8px);
+  white-space: nowrap;
+}
+
+.ride-tunnel-name {
+  color: rgba(255, 255, 255, 0.94);
   font-weight: 700;
-  font-size: 0.95rem;
-  letter-spacing: 0.04em;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+  font-size: 0.88rem;
+  letter-spacing: 0.02em;
+}
+
+.ride-tunnel-meta {
+  color: rgba(254, 215, 170, 0.9);
+  font-size: 0.78rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 
 .ride-bar {
@@ -655,10 +752,10 @@ input[type="checkbox"][switch]:focus-visible {
   left: 50%;
   bottom: 16px;
   transform: translateX(-50%);
-  width: min(620px, calc(100vw - 24px));
+  width: min(690px, calc(100vw - 24px));
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   padding: 10px 12px;
   border-radius: 14px;
   background: var(--bg-surface);
@@ -756,7 +853,7 @@ input[type="checkbox"][switch]:focus-visible {
 
 .ride-exit {
   flex-shrink: 0;
-  height: 34px;
+  min-height: 34px;
   padding: 0 9px;
   border-radius: 8px;
   border: 1px solid var(--border-color);
@@ -772,6 +869,14 @@ input[type="checkbox"][switch]:focus-visible {
 
 .ride-exit:hover {
   background: var(--bg-hover);
+}
+
+@media (pointer: coarse) {
+  .ride-toggle,
+  .ride-speed,
+  .ride-exit {
+    min-height: 40px;
+  }
 }
 
 @media (max-width: 760px) {

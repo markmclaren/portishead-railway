@@ -2321,6 +2321,462 @@
      51.4399
     ]
    }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "category": "ride_overbridge",
+    "name": "Trinity Primary School Footbridge",
+    "kind": "footbridge",
+    "width_m": 3.4,
+    "clearance_m": 5.8,
+    "thickness_m": 1.0
+   },
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      -2.754686,
+      51.48304
+     ],
+     [
+      -2.75453,
+      51.483273
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "category": "ride_overbridge",
+    "name": "Sheepway",
+    "kind": "road",
+    "width_m": 8.0,
+    "clearance_m": 6.0,
+    "thickness_m": 1.3
+   },
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      -2.743229,
+      51.480542
+     ],
+     [
+      -2.742767,
+      51.48069
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "category": "ride_overbridge",
+    "name": "Sheepway",
+    "kind": "road",
+    "width_m": 8.0,
+    "clearance_m": 6.0,
+    "thickness_m": 1.3
+   },
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      -2.727426,
+      51.478042
+     ],
+     [
+      -2.727266,
+      51.477732
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "category": "ride_overbridge",
+    "name": "Marsh Lane",
+    "kind": "road",
+    "width_m": 7.5,
+    "clearance_m": 6.0,
+    "thickness_m": 1.3
+   },
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      -2.706236,
+      51.481587
+     ],
+     [
+      -2.706274,
+      51.481911
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "category": "ride_overbridge",
+    "name": "M5",
+    "kind": "motorway",
+    "width_m": 28.0,
+    "clearance_m": 7.2,
+    "thickness_m": 1.5
+   },
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      -2.699945,
+      51.482682
+     ],
+     [
+      -2.699553,
+      51.483022
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "category": "ride_overbridge",
+    "name": "Station Road",
+    "kind": "road",
+    "width_m": 9.0,
+    "clearance_m": 5.8,
+    "thickness_m": 1.3
+   },
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      -2.686685,
+      51.480813
+     ],
+     [
+      -2.686359,
+      51.481067
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "category": "ride_overbridge",
+    "name": "Upper Myrtle Hill",
+    "kind": "road",
+    "width_m": 8.0,
+    "clearance_m": 5.8,
+    "thickness_m": 1.3
+   },
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      -2.686493,
+      51.480696
+     ],
+     [
+      -2.686169,
+      51.48095
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "category": "ride_overbridge",
+    "name": "Chapel Pill Farm bridge",
+    "kind": "road",
+    "width_m": 6.5,
+    "clearance_m": 5.8,
+    "thickness_m": 1.4
+   },
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      -2.664035,
+      51.479936
+     ],
+     [
+      -2.664291,
+      51.48022
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "category": "ride_overbridge",
+    "name": "The Accommodation Bridge",
+    "kind": "footbridge",
+    "width_m": 4.0,
+    "clearance_m": 5.8,
+    "thickness_m": 1.0
+   },
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      -2.6259,
+      51.448641
+     ],
+     [
+      -2.626242,
+      51.448447
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "category": "ride_overbridge",
+    "name": "Bower Ashton footbridge",
+    "kind": "footbridge",
+    "width_m": 3.0,
+    "clearance_m": 5.8,
+    "thickness_m": 0.9
+   },
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      -2.625531,
+      51.446749
+     ],
+     [
+      -2.625963,
+      51.446743
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "category": "ride_overbridge",
+    "name": "Canada Way",
+    "kind": "road",
+    "width_m": 8.5,
+    "clearance_m": 6.0,
+    "thickness_m": 1.3
+   },
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      -2.626033,
+      51.442248
+     ],
+     [
+      -2.625525,
+      51.442314
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "category": "ride_overbridge",
+    "name": "Brunel Way (A370)",
+    "kind": "road",
+    "width_m": 22.0,
+    "clearance_m": 6.6,
+    "thickness_m": 1.6
+   },
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      -2.625677,
+      51.441085
+     ],
+     [
+      -2.624999,
+      51.441285
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "category": "ride_overbridge",
+    "name": "Winterstoke Road (A3029)",
+    "kind": "road",
+    "width_m": 15.0,
+    "clearance_m": 6.6,
+    "thickness_m": 1.5
+   },
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      -2.624747,
+      51.440722
+     ],
+     [
+      -2.625437,
+      51.440682
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "category": "ride_overbridge",
+    "name": "MetroBus guideway",
+    "kind": "road",
+    "width_m": 9.5,
+    "clearance_m": 6.5,
+    "thickness_m": 1.5
+   },
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      -2.623803,
+      51.438808
+     ],
+     [
+      -2.623605,
+      51.439224
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "category": "ride_overbridge",
+    "name": "South Liberty Lane",
+    "kind": "road",
+    "width_m": 9.0,
+    "clearance_m": 6.0,
+    "thickness_m": 1.3
+   },
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      -2.61527,
+      51.431327
+     ],
+     [
+      -2.615058,
+      51.431625
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "category": "ride_overbridge",
+    "name": "Bedminster Down Road (A38)",
+    "kind": "road",
+    "width_m": 11.5,
+    "clearance_m": 6.2,
+    "thickness_m": 1.4
+   },
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      -2.611874,
+      51.431817
+     ],
+     [
+      -2.61159,
+      51.432173
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "category": "ride_overbridge",
+    "name": "Parson Street (A38)",
+    "kind": "road",
+    "width_m": 15.0,
+    "clearance_m": 6.2,
+    "thickness_m": 1.4
+   },
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      -2.60793,
+      51.43348
+     ],
+     [
+      -2.60754,
+      51.433166
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "category": "ride_overbridge",
+    "name": "Bedminster footbridge",
+    "kind": "footbridge",
+    "width_m": 3.5,
+    "clearance_m": 5.8,
+    "thickness_m": 1.0
+   },
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      -2.603985,
+      51.435223
+     ],
+     [
+      -2.603661,
+      51.434969
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "category": "ride_overbridge",
+    "name": "Bath Road (A4)",
+    "kind": "road",
+    "width_m": 18.0,
+    "clearance_m": 6.4,
+    "thickness_m": 1.5
+   },
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      -2.580211,
+      51.446417
+     ],
+     [
+      -2.579711,
+      51.446067
+     ]
+    ]
+   }
   }
  ]
 }

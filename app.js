@@ -199,6 +199,7 @@ const state = {
   mode: 'compare',
   tilted: false,
   terrain: false,
+  lidar: true,
   geojson: null,
   layerVisibility: {
     new_roads: true,
@@ -339,7 +340,7 @@ const map = new maplibregl.Map({
   center: TOUR_VIEWS.overview.center,
   zoom: TOUR_VIEWS.overview.zoom,
   minZoom: 9,
-  maxZoom: 20,
+  maxZoom: 21,
   maxPitch: 82,
   attributionControl: true,
 });
@@ -1369,11 +1370,13 @@ function tourFromHash() {
 const TERRAIN_TILEJSON = 'https://tiles.mapterhorn.com/tilejson.json';
 // Display terrain: Environment Agency LiDAR surface (trees, hedges, roofs) along
 // the line, built by tools/build_dsm_pmtiles.py, with bare ground further out.
-// Falls back to Mapterhorn if the file isn't there. The track-level profile
+// Falls back to Mapterhorn if the file isn't there, and can be toggled off in
+// 3D / Ride view to compare against bare ground. The track-level profile
 // (sampleElevations) always uses Mapterhorn bare ground, because the surface
 // model has tree canopies and bridge decks in it.
 const SURFACE_TERRAIN_PMTILES = 'data/terrain-dsm.pmtiles';
-let displayTerrainUrl = null;
+let surfaceTerrainUrl = null;
+let surfaceTerrainChecked = false;
 const displayTerrainReady = (async () => {
   try {
     if (typeof pmtiles === 'undefined') throw new Error('pmtiles library not loaded');
@@ -1383,17 +1386,25 @@ const displayTerrainReady = (async () => {
     const protocol = new pmtiles.Protocol();
     protocol.add(archive);
     maplibregl.addProtocol('pmtiles', protocol.tile);
-    displayTerrainUrl = `pmtiles://${url}`;
+    surfaceTerrainUrl = `pmtiles://${url}`;
   } catch (err) {
     console.info('Surface terrain unavailable, using Mapterhorn:', err.message);
-    displayTerrainUrl = TERRAIN_TILEJSON;
+    surfaceTerrainUrl = null;
+  } finally {
+    surfaceTerrainChecked = true;
+    sync3dControls();
   }
 })();
+
+function activeTerrainUrl() {
+  return state.lidar && surfaceTerrainUrl ? surfaceTerrainUrl : TERRAIN_TILEJSON;
+}
 const RIDE_BASE_SECONDS = 90; // whole journey at "Normal" speed
 const RIDE_CAMERAS = {
   aerial: { zoom: 15.6, pitch: 72, lookBack: 60, lookTo: 400, ahead: 140, turnRate: 2.2 },
-  cab: { zoom: 18.2, pitch: 82, lookBack: 12, lookTo: 140, ahead: 45, turnRate: 4.5 },
+  cab: { eyeDist: 85, zoom: 19.2, pitch: 81, lookBack: 0, lookTo: 90, ahead: 84, turnRate: 6.5 },
 };
+const WORLD_CIRC_AT_LAT = 40075016 * Math.cos((51.46 * Math.PI) / 180);
 const TERRAIN_EXAGGERATION = 1.3;
 // Track-level profile: the terrain model is bare ground, so it dips under every
 // bridge and bulges over every tunnel. We sample it along the line, bridge those
@@ -1401,26 +1412,31 @@ const TERRAIN_EXAGGERATION = 1.3;
 const PROFILE_STEP = 10; // metres between samples
 const PROFILE_ZOOM = 14; // DEM tile zoom used for sampling (~3 m per pixel)
 const RAISED_DECK_MIN = 2.5; // metres above the ground before we draw a bridge deck
-const TUNNEL_FADE = 40; // metres over which the cab view darkens at a portal
+const TUNNEL_ENTRY_LEAD = 6; // metres before portal where cab darkens into the bore
+const TUNNEL_FADE_SPAN = 10; // crisp portal transition distance (metres)
+const TUNNEL_RING_SPACING = 18; // metres between arched tunnel ribs
 
 const ride = {
   active: false,
   playing: false,
   styleSwitching: false,
-  view: 'aerial',
+  view: 'cab',
+  restoreStyle: null,
   path: null,
   cum: null,
   total: 0,
   d: 0,
-  speed: 1,
+  speed: 0.5,
   last: 0,
   bearing: null,
+  camLift: 0,
   stops: [],
   spans: [],
   structures: [],
+  overbridges: [],
   profile: null, // smoothed track elevation (m) every PROFILE_STEP
   ground: null, // bare-ground elevation (m) every PROFILE_STEP
-  decks: null, // GeoJSON for bridge decks and piers
+  decks: null, // GeoJSON for bridge decks, piers, road overbridges & tunnel portals
   landmarks: null, // GeoJSON for the 3D landmarks
   landmarksPromise: null,
   profilePromise: null,
@@ -1469,6 +1485,8 @@ function prepareRide() {
 
   ride.stops = [{ name: 'Portishead Station', d: 0 }];
   ride.spans = [];
+  ride.structures = [];
+  ride.overbridges = [];
   for (const f of state.route.features) {
     const { category, name } = f.properties;
     if (category === 'route_poi' || category === 'ride_landmark') {
@@ -1490,9 +1508,38 @@ function prepareRide() {
         to: Math.max(a, b),
         tunnel,
       });
+    } else if (category === 'ride_overbridge') {
+      const c = f.geometry.coordinates;
+      const mid = [(c[0][0] + c[1][0]) / 2, (c[0][1] + c[1][1]) / 2];
+      const d = alongDistance(mid);
+      const p0 = pointAt(Math.max(0, d - 8));
+      const p1 = pointAt(Math.min(ride.total, d + 8));
+      const tx = (p1[0] - p0[0]) * KX;
+      const ty = (p1[1] - p0[1]) * KY;
+      const tLen = Math.hypot(tx, ty) || 1;
+      const rx = (c[1][0] - c[0][0]) * KX;
+      const ry = (c[1][1] - c[0][1]) * KY;
+      const rLen = Math.hypot(rx, ry) || 1;
+      const sinAngle = Math.max(0.45, Math.abs((tx / tLen) * (ry / rLen) - (ty / tLen) * (rx / rLen)));
+      const width = Number(f.properties.width_m) || 8;
+      ride.overbridges.push({
+        name: name || 'a road bridge',
+        kind: f.properties.kind || 'road',
+        d,
+        mid,
+        coords: c,
+        ux: rx / rLen,
+        uy: ry / rLen,
+        halfSpan: rLen / 2,
+        width,
+        halfW: (width / 2) / sinAngle,
+        clearance: Number(f.properties.clearance_m) || 6,
+        thickness: Number(f.properties.thickness_m) || 1.3,
+      });
     }
   }
   ride.structures.sort((x, y) => x.from - y.from);
+  ride.overbridges.sort((x, y) => x.d - y.d);
   ride.spans = ride.structures;
   ride.stops.sort((x, y) => x.d - y.d);
   return true;
@@ -1679,8 +1726,18 @@ function trackRect(dFrom, dTo, halfWidth) {
   ]];
 }
 
-function buildDecks() {
+// Oriented rectangle in local metres around [cx, cy] along unit axis (ux, uy)
+function orientedRect(cx, cy, ux, uy, u0, u1, v0, v1) {
+  const vx = -uy;
+  const vy = ux;
+  const pt = (u, v) => [cx + (ux * u + vx * v) / KX, cy + (uy * u + vy * v) / KY];
+  const a = pt(u0, v0);
+  return [[a, pt(u1, v0), pt(u1, v1), pt(u0, v1), a]];
+}
+
+async function buildDecks() {
   const features = [];
+  // 1. Railway underbridge decks & viaduct piers
   for (const s of ride.structures) {
     if (s.tunnel) continue;
     let maxLift = 0;
@@ -1711,16 +1768,198 @@ function buildDecks() {
       }
     }
   }
+
+  // 2. Road & footbridge overbridges + M5 Avonmouth Bridge (ground-anchored per segment)
+  const samplePts = [];
+  const addSample = (pt) => {
+    samplePts.push(pt);
+    return samplePts.length - 1;
+  };
+  const ptAlong = (cx, cy, ux, uy, u) => [cx + (ux * u) / KX, cy + (uy * u) / KY];
+
+  // Plan overbridge segments & end samples
+  const obPlans = ride.overbridges.map((ob) => {
+    const [cx, cy] = ob.mid;
+    const { ux, uy, halfSpan: L } = ob;
+    const idxA = addSample(ptAlong(cx, cy, ux, uy, -L));
+    const idxB = addSample(ptAlong(cx, cy, ux, uy, L));
+    const segStep = 4;
+    const segs = [];
+    for (let u = -L; u < L; u += segStep) {
+      const u1 = Math.min(u + segStep + 0.3, L);
+      const uMid = (u + Math.min(u + segStep, L)) / 2;
+      segs.push({ u0: u, u1, uMid, idx: addSample(ptAlong(cx, cy, ux, uy, uMid)) });
+    }
+    return { ob, idxA, idxB, segs };
+  });
+
+  // Plan M5 Avonmouth Bridge across the River Avon (exact OSM centreline)
+  const avonA = [-2.698083, 51.484404];
+  const avonB = [-2.686647, 51.494698];
+  const avonDx = (avonB[0] - avonA[0]) * KX;
+  const avonDy = (avonB[1] - avonA[1]) * KY;
+  const avonLen = Math.hypot(avonDx, avonDy);
+  const avonUx = avonDx / avonLen;
+  const avonUy = avonDy / avonLen;
+  const avonSegStep = 20;
+  const avonSegs = [];
+  for (let u = 0; u < avonLen; u += avonSegStep) {
+    const u1 = Math.min(u + avonSegStep + 0.8, avonLen);
+    const uMid = (u + Math.min(u + avonSegStep, avonLen)) / 2;
+    avonSegs.push({ u0: u, u1, uMid, idx: addSample(ptAlong(avonA[0], avonA[1], avonUx, avonUy, uMid)) });
+  }
+  const avonPierTs = [0.06, 0.12, 0.18, 0.24, 0.30, 0.36, 0.54, 0.60, 0.66, 0.72, 0.78, 0.84, 0.90, 0.95];
+  const avonPiers = avonPierTs.map((t) => {
+    const u = t * avonLen;
+    return { t, u, idx: addSample(ptAlong(avonA[0], avonA[1], avonUx, avonUy, u)) };
+  });
+
+  const sampled = await sampleElevations(samplePts).catch(() => samplePts.map(() => NaN));
+  const elevOr = (idx, fallback) => (Number.isFinite(sampled[idx]) ? sampled[idx] : fallback);
+
+  for (const { ob, idxA, idxB, segs } of obPlans) {
+    const [cx, cy] = ob.mid;
+    const { ux, uy, halfSpan: L, width, clearance, thickness, kind } = ob;
+    const halfW = width / 2;
+    const trackZ = trackAt(ob.d);
+    const groundZ = groundAt(ob.d);
+    const minDeckZ = trackZ + clearance + thickness;
+    const gA = elevOr(idxA, minDeckZ);
+    const gB = elevOr(idxB, minDeckZ);
+    const deckA = Math.max(gA + 0.4, minDeckZ);
+    const deckB = Math.max(gB + 0.4, minDeckZ);
+    const deckPart = kind === 'footbridge' ? 'over-foot' : 'over-deck';
+    const thickEx = thickness * TERRAIN_EXAGGERATION;
+    const parapetH = kind === 'footbridge' ? 1.25 : 1.15;
+
+    for (const s of segs) {
+      const frac = (s.uMid + L) / (2 * L || 1);
+      const deckZ = deckA + (deckB - deckA) * frac;
+      const gSeg = elevOr(s.idx, groundZ);
+      const top = (deckZ - gSeg) * TERRAIN_EXAGGERATION;
+      if (top < 0.2) continue;
+      const base = Math.max(0, top - thickEx);
+      features.push({
+        type: 'Feature',
+        properties: { part: deckPart, base, height: top },
+        geometry: { type: 'Polygon', coordinates: orientedRect(cx, cy, ux, uy, s.u0, s.u1, -halfW, halfW) },
+      });
+      for (const side of [-1, 1]) {
+        const v0 = side < 0 ? -halfW : halfW - 0.55;
+        const v1 = side < 0 ? -halfW + 0.55 : halfW;
+        features.push({
+          type: 'Feature',
+          properties: { part: 'over-parapet', base: top, height: top + parapetH },
+          geometry: { type: 'Polygon', coordinates: orientedRect(cx, cy, ux, uy, s.u0, s.u1, v0, v1) },
+        });
+      }
+      if (kind === 'motorway') {
+        features.push({
+          type: 'Feature',
+          properties: { part: 'over-parapet', base: top, height: top + 0.9 },
+          geometry: { type: 'Polygon', coordinates: orientedRect(cx, cy, ux, uy, s.u0, s.u1, -0.5, 0.5) },
+        });
+      }
+      // Support abutments outside the track clearance envelope (±7.5 m) where deck is raised above ground
+      if (Math.abs(s.uMid) >= 7.5 && base > 1.2) {
+        features.push({
+          type: 'Feature',
+          properties: { part: kind === 'motorway' ? 'pier' : 'over-abutment', base: 0, height: base },
+          geometry: { type: 'Polygon', coordinates: orientedRect(cx, cy, ux, uy, s.u0, s.u1, -halfW + 0.4, halfW - 0.4) },
+        });
+      }
+    }
+  }
+
+  // M5 Avonmouth Bridge deck & twin piers spanning the River Avon
+  const avonDeckZ = (t) => 24.0 + (14.5 - 24.0) * t + 15.5 * (Math.sin(Math.PI * t) ** 1.15);
+  const avonHalfW = 15.5;
+  for (const s of avonSegs) {
+    const t = s.uMid / avonLen;
+    const deckZ = avonDeckZ(t);
+    const gSeg = elevOr(s.idx, 5);
+    const top = Math.max(0.5, (deckZ - gSeg) * TERRAIN_EXAGGERATION);
+    const girderH = (t > 0.34 && t < 0.56 ? 4.0 : 2.5) * TERRAIN_EXAGGERATION;
+    const base = Math.max(0, top - girderH);
+    features.push({
+      type: 'Feature',
+      properties: { part: 'over-deck', base, height: top },
+      geometry: { type: 'Polygon', coordinates: orientedRect(avonA[0], avonA[1], avonUx, avonUy, s.u0, s.u1, -avonHalfW, avonHalfW) },
+    });
+    for (const [v0, v1] of [[-avonHalfW, -avonHalfW + 0.65], [-0.5, 0.5], [avonHalfW - 0.65, avonHalfW]]) {
+      features.push({
+        type: 'Feature',
+        properties: { part: 'over-parapet', base: top, height: top + 1.2 },
+        geometry: { type: 'Polygon', coordinates: orientedRect(avonA[0], avonA[1], avonUx, avonUy, s.u0, s.u1, v0, v1) },
+      });
+    }
+  }
+  for (const p of avonPiers) {
+    const deckZ = avonDeckZ(p.t);
+    const gSeg = elevOr(p.idx, 5);
+    const girderH = (p.t > 0.34 && p.t < 0.56 ? 4.0 : 2.5) * TERRAIN_EXAGGERATION;
+    const pierTop = (deckZ - gSeg) * TERRAIN_EXAGGERATION - girderH;
+    if (pierTop < 2) continue;
+    for (const vCenter of [-8.5, 8.5]) {
+      features.push({
+        type: 'Feature',
+        properties: { part: 'pier', base: 0, height: pierTop },
+        geometry: { type: 'Polygon', coordinates: orientedRect(avonA[0], avonA[1], avonUx, avonUy, p.u - 1.8, p.u + 1.8, vCenter - 2.0, vCenter + 2.0) },
+      });
+    }
+  }
+
+  // 3. Stone masonry tunnel portals at both ends of every tunnel
+  for (const s of ride.structures) {
+    if (!s.tunnel) continue;
+    for (const [portalD, intoDir] of [[s.from, 1], [s.to, -1]]) {
+      const [cx, cy] = pointAt(portalD);
+      const a = pointAt(Math.max(0, portalD - 6));
+      const b = pointAt(Math.min(ride.total, portalD + 6));
+      const tx = (b[0] - a[0]) * KX;
+      const ty = (b[1] - a[1]) * KY;
+      const len = Math.hypot(tx, ty) || 1;
+      const ux = (tx / len) * intoDir;
+      const uy = (ty / len) * intoDir;
+      // Wing-wall piers flanking the bore
+      for (const [v0, v1] of [[-10.5, -4.8], [4.8, 10.5]]) {
+        features.push({
+          type: 'Feature',
+          properties: { part: 'portal-wall', base: 0, height: 9.4 },
+          geometry: { type: 'Polygon', coordinates: orientedRect(cx, cy, ux, uy, -1.8, 1.8, v0, v1) },
+        });
+      }
+      // Stone headwall lintel spanning over the tunnel mouth
+      features.push({
+        type: 'Feature',
+        properties: { part: 'portal-wall', base: 6.2, height: 9.6 },
+        geometry: { type: 'Polygon', coordinates: orientedRect(cx, cy, ux, uy, -1.5, 1.5, -10.5, 10.5) },
+      });
+      // Coping ledge across the top of the portal
+      features.push({
+        type: 'Feature',
+        properties: { part: 'portal-coping', base: 9.6, height: 10.3 },
+        geometry: { type: 'Polygon', coordinates: orientedRect(cx, cy, ux, uy, -1.85, 1.85, -10.8, 10.8) },
+      });
+      // Dark recessed bore right behind the portal arch
+      features.push({
+        type: 'Feature',
+        properties: { part: 'portal-bore', base: 0, height: 6.3 },
+        geometry: { type: 'Polygon', coordinates: orientedRect(cx, cy, ux, uy, 1.4, 4.2, -4.8, 4.8) },
+      });
+    }
+  }
+
   return { type: 'FeatureCollection', features };
 }
 
 function loadTrackProfile() {
   if (!ride.profilePromise) {
     ride.profilePromise = sampleGroundProfile()
-      .then((ground) => {
+      .then(async (ground) => {
         ride.ground = Float64Array.from(ground, (v) => (Number.isFinite(v) ? v : 0));
         ride.profile = buildTrackProfile(ground);
-        ride.decks = buildDecks();
+        ride.decks = await buildDecks();
         if (ride.active) {
           map.setCenterClampedToGround(false);
           // If the layers aren't there (basemap mid-switch), style.load adds them with the decks
@@ -1761,26 +2000,38 @@ function angleDelta(target, current) {
 }
 
 async function enableTerrain() {
-  if (!displayTerrainUrl) {
+  if (!surfaceTerrainChecked) {
     await displayTerrainReady;
     if (!state.terrain && !ride.active) return; // switched off while we waited
   }
+  if (ride.styleSwitching || !map.style) return;
+  const terrainUrl = activeTerrainUrl();
   try {
+    // If toggling between LiDAR PMTiles and Mapterhorn bare ground, replace DEM sources cleanly
+    if (map.getSource('terrain-dem') && map._terrainUrl !== terrainUrl) {
+      if (map.getLayer('ride-hillshade')) map.removeLayer('ride-hillshade');
+      map.setTerrain(null);
+      if (map.getSource('terrain-dem')) map.removeSource('terrain-dem');
+      if (map.getSource('terrain-hillshade')) map.removeSource('terrain-hillshade');
+    }
+
     if (!map.getSource('terrain-dem')) {
       map.addSource('terrain-dem', {
         type: 'raster-dem',
-        url: displayTerrainUrl,
+        url: terrainUrl,
         tileSize: 512,
         encoding: 'terrarium',
       });
     }
+    map._terrainUrl = terrainUrl;
     map.setTerrain({ source: 'terrain-dem', exaggeration: TERRAIN_EXAGGERATION });
+    if (ride.active && ride.profile) map.setCenterClampedToGround(false);
 
     // Separate DEM source for hillshade avoids tile-cache contention with 3D terrain
     if (!map.getSource('terrain-hillshade')) {
       map.addSource('terrain-hillshade', {
         type: 'raster-dem',
-        url: displayTerrainUrl,
+        url: terrainUrl,
         tileSize: 512,
         encoding: 'terrarium',
       });
@@ -1834,6 +2085,16 @@ function disableTerrain() {
 
 const EMPTY_FC = { type: 'FeatureCollection', features: [] };
 
+function syncLandmarksFilter() {
+  if (!map.getLayer('ride-landmarks')) return;
+  // When LiDAR surface terrain is active, buildings (Temple Meads, Ashton Gate)
+  // are already in the 1 m LiDAR terrain with satellite roofs, so only show
+  // deck-referenced structures (Clifton Suspension Bridge) to avoid stacking
+  // 3D models on top of LiDAR roofs. On bare ground (LiDAR off), show all models.
+  const lidarBuildingsActive = Boolean(state.lidar && surfaceTerrainUrl);
+  map.setFilter('ride-landmarks', lidarBuildingsActive ? ['==', ['get', 'ref'], 'deck'] : null);
+}
+
 function ensureLandmarksLayer() {
   if (!map.getSource('ride-landmarks')) {
     map.addSource('ride-landmarks', { type: 'geojson', data: ride.landmarks || EMPTY_FC });
@@ -1853,6 +2114,7 @@ function ensureLandmarksLayer() {
       },
     });
   }
+  syncLandmarksFilter();
   syncLayerVisibility();
 }
 
@@ -1873,25 +2135,46 @@ function loadLandmarksIfNeeded() {
 }
 
 function sync3dControls() {
-
+  const in3d = Boolean(ride.active || state.tilted || state.terrain);
   const tiltBtn = document.getElementById('btn-tilt');
   if (tiltBtn) {
-    const in3d = Boolean(ride.active || state.tilted || state.terrain);
     tiltBtn.setAttribute('aria-pressed', String(in3d));
     tiltBtn.textContent = in3d ? 'Back to 2D' : '3D View';
   }
-  // The models switch only matters when there's something 3D to show
+  const hasLidar = !surfaceTerrainChecked || Boolean(surfaceTerrainUrl);
+  // The LiDAR and models switches only matter when there's something 3D to show
+  const lidarRow = document.getElementById('lidar-row');
+  if (lidarRow) lidarRow.hidden = !(in3d && hasLidar);
+  const lidarInput = document.getElementById('toggle-lidar');
+  if (lidarInput) lidarInput.checked = Boolean(state.lidar && hasLidar);
+  const lidarBtn = document.getElementById('ride-lidar');
+  if (lidarBtn) {
+    lidarBtn.hidden = !hasLidar;
+    lidarBtn.setAttribute('aria-pressed', String(Boolean(state.lidar && hasLidar)));
+  }
   const modelsRow = document.getElementById('models-row');
   if (modelsRow) modelsRow.hidden = !(ride.active || state.terrain);
+  syncLandmarksFilter();
 }
 
-function setTerrainEnabled(enabled) {
+function setLidarEnabled(enabled) {
+  state.lidar = Boolean(enabled);
+  sync3dControls();
+  if ((state.terrain || ride.active) && !ride.styleSwitching) {
+    enableTerrain();
+  }
+  treesController?.refresh();
+}
+
+function setTerrainEnabled(enabled, { deferMount = false } = {}) {
   state.terrain = Boolean(enabled);
   if (state.terrain) {
-    enableTerrain();
-    if (state.layerVisibility.models) {
-      ensureLandmarksLayer();
-      loadLandmarksIfNeeded();
+    if (!deferMount) {
+      enableTerrain();
+      if (state.layerVisibility.models) {
+        ensureLandmarksLayer();
+        loadLandmarksIfNeeded();
+      }
     }
   } else {
     disableTerrain();
@@ -1916,17 +2199,29 @@ function ensureRideLayers() {
   } else if (ride.decks) {
     map.getSource('ride-decks').setData(ride.decks);
   }
-  // Bridge decks and piers, lifted to track level above the valley floor
+  // Railway bridges, road/footbridge overbridges, and stone tunnel portals
   if (!map.getLayer('ride-decks')) {
     map.addLayer({
       id: 'ride-decks',
       type: 'fill-extrusion',
       source: 'ride-decks',
       paint: {
-        'fill-extrusion-color': ['match', ['get', 'part'], 'pier', '#8b8177', '#a8a29e'],
+        'fill-extrusion-color': [
+          'match', ['get', 'part'],
+          'pier', '#8b8177',
+          'over-deck', '#475569',
+          'over-foot', '#0f766e',
+          'over-parapet', '#cbd5e1',
+          'over-abutment', '#78716c',
+          'portal-wall', '#78716c',
+          'portal-coping', '#a8a29e',
+          'portal-bore', '#181412',
+          '#a8a29e',
+        ],
         'fill-extrusion-base': ['get', 'base'],
         'fill-extrusion-height': ['get', 'height'],
-        'fill-extrusion-opacity': 0.95,
+        'fill-extrusion-opacity': 0.96,
+        'fill-extrusion-vertical-gradient': true,
       },
     });
   }
@@ -1996,20 +2291,171 @@ function updateTrain(here) {
       geometry: { type: 'Polygon', coordinates: trackRect(Math.max(0, ride.d - 12), Math.min(ride.total, ride.d + 12), 2.2) },
     } : EMPTY_FC);
   }
-  updateTunnelShade(span, cab);
+  updateTunnelView(cab);
+  updateUnderpassView(cab);
 }
 
-// Cab view: darken the screen while the train is underground
-function updateTunnelShade(span, cab) {
-  const shade = document.getElementById('ride-tunnel');
-  if (!shade) return;
-  let depth = 0;
-  if (cab && span && span.tunnel) {
-    depth = Math.min(1, (ride.d - span.from) / TUNNEL_FADE, (span.to - ride.d) / TUNNEL_FADE);
+// --- Cab view tunnel & road-underpass overlays -----------------------------
+const SVG_NS = 'http://www.w3.org/2000/svg';
+let tunnelSvgReady = false;
+const tunnelRingEls = [];
+const tunnelSleeperEls = [];
+
+function initTunnelSvg() {
+  if (tunnelSvgReady) return;
+  const ringsGroup = document.getElementById('tunnel-rings');
+  const sleepersGroup = document.getElementById('tunnel-sleepers');
+  if (!ringsGroup || !sleepersGroup) return;
+  tunnelSvgReady = true;
+
+  for (let i = 0; i < 6; i++) {
+    const path = document.createElementNS(SVG_NS, 'path');
+    // Horseshoe tunnel arch centred around vanishing point (500, 338)
+    path.setAttribute('d', 'M -135,120 L -135,-36 A 135,128 0 0 1 135,-36 L 135,120');
+    ringsGroup.appendChild(path);
+    tunnelRingEls.push(path);
   }
-  shade.style.opacity = String(Math.max(0, depth));
-  shade.hidden = depth <= 0;
-  if (depth > 0) shade.querySelector('span').textContent = span.name;
+  for (let i = 0; i < 8; i++) {
+    const line = document.createElementNS(SVG_NS, 'line');
+    sleepersGroup.appendChild(line);
+    tunnelSleeperEls.push(line);
+  }
+}
+
+function activeTunnelWindow(d) {
+  return ride.structures.find(
+    (s) => s.tunnel && d >= s.from - TUNNEL_ENTRY_LEAD && d <= s.to + TUNNEL_ENTRY_LEAD + 2,
+  ) || null;
+}
+
+// Cab view: arched tunnel interior with moving perspective ribs & growing daylight portal
+function updateTunnelView(cab) {
+  const el = document.getElementById('ride-tunnel');
+  if (!el) return;
+  const tun = cab ? activeTunnelWindow(ride.d) : null;
+  if (!tun) {
+    el.hidden = true;
+    el.style.opacity = '0';
+    return;
+  }
+
+  initTunnelSvg();
+  const enterT = (ride.d - (tun.from - TUNNEL_ENTRY_LEAD)) / TUNNEL_FADE_SPAN;
+  const exitT = ((tun.to + TUNNEL_ENTRY_LEAD + 2) - ride.d) / TUNNEL_FADE_SPAN;
+  const opacity = Math.max(0, Math.min(1, enterT, exitT));
+
+  el.hidden = opacity <= 0.005;
+  el.style.opacity = opacity.toFixed(3);
+  if (el.hidden) return;
+
+  const len = Math.max(1, tun.to - tun.from);
+  const remaining = Math.max(0, tun.to - ride.d);
+  const nameEl = el.querySelector('.ride-tunnel-name');
+  const metaEl = el.querySelector('.ride-tunnel-meta');
+  if (nameEl) nameEl.textContent = tun.name;
+  if (metaEl) {
+    metaEl.textContent = remaining > 15 ? `${Math.round(remaining / 10) * 10} m to exit` : 'Exiting tunnel';
+  }
+
+  // Far daylight portal grows smoothly as the train nears the exit
+  const portal = document.getElementById('tunnel-portal');
+  if (portal) {
+    const approachRange = Math.min(len, 220);
+    const nearExit = Math.max(0, Math.min(1, 1 - remaining / approachRange));
+    const scale = 0.14 + 2.6 * Math.pow(nearExit, 2.3);
+    portal.setAttribute('transform', `translate(500 338) scale(${scale.toFixed(3)})`);
+    portal.style.opacity = (0.35 + 0.65 * Math.pow(nearExit, 0.8)).toFixed(3);
+  }
+
+  // Arched masonry ribs & track sleepers scroll in lockstep with ride.d (frozen if reduced motion)
+  const phase = reducedMotion.matches
+    ? 0.5
+    : (((ride.d % TUNNEL_RING_SPACING) + TUNNEL_RING_SPACING) % TUNNEL_RING_SPACING) / TUNNEL_RING_SPACING;
+
+  for (let i = 0; i < tunnelRingEls.length; i++) {
+    const z = i + (1 - phase);
+    const s = 1 / (0.2 + z * 0.44);
+    const ring = tunnelRingEls[i];
+    ring.setAttribute('transform', `translate(500 338) scale(${s.toFixed(3)})`);
+    ring.setAttribute('stroke', i % 2 === 0 ? '#5c4b3c' : '#4a3c30');
+    ring.setAttribute('stroke-width', (16 / Math.max(0.5, s * 0.6)).toFixed(1));
+    ring.setAttribute('opacity', Math.max(0.06, Math.min(0.62, 0.68 - z * 0.11)).toFixed(3));
+  }
+
+  const sleeperSpacing = 8;
+  const sPhase = reducedMotion.matches
+    ? 0.5
+    : (((ride.d % sleeperSpacing) + sleeperSpacing) % sleeperSpacing) / sleeperSpacing;
+  for (let i = 0; i < tunnelSleeperEls.length; i++) {
+    const z = i + (1 - sPhase);
+    const t = 1 / (0.32 + z * 0.46); // perspective depth factor 0..~3
+    const y = 338 + Math.min(282, 282 * Math.min(1, t * 0.42));
+    const frac = (y - 338) / 282;
+    const halfSpan = 20 + frac * 170;
+    const line = tunnelSleeperEls[i];
+    line.setAttribute('x1', (500 - halfSpan).toFixed(1));
+    line.setAttribute('x2', (500 + halfSpan).toFixed(1));
+    line.setAttribute('y1', y.toFixed(1));
+    line.setAttribute('y2', y.toFixed(1));
+    line.setAttribute('stroke-width', (1.5 + frac * 7).toFixed(1));
+    line.setAttribute('opacity', (0.15 + frac * 0.5).toFixed(3));
+  }
+}
+
+function nearbyOverbridge(d) {
+  let best = null;
+  let bestDist = Infinity;
+  for (const ob of ride.overbridges) {
+    const delta = Math.abs(d - ob.d);
+    if (delta < bestDist) {
+      bestDist = delta;
+      best = ob;
+    }
+  }
+  return best && bestDist <= Math.max(24, best.halfW + 16) ? best : null;
+}
+
+// Cab view: overhead soffit shadow under low road/footbridge overbridges,
+// and stone-arch framing if a masonry bridge embankment bulges into the DEM
+function updateUnderpassView(cab) {
+  const el = document.getElementById('ride-underpass');
+  if (!el) return;
+  if (!cab || activeTunnelWindow(ride.d)) {
+    el.hidden = true;
+    el.style.setProperty('--underpass-depth', '0');
+    return;
+  }
+
+  const cover = ride.profile && ride.ground ? groundAt(ride.d) - trackAt(ride.d) : 0;
+  let depth = 0;
+  let masonryArch = false;
+
+  // 1. Mapped low road & footbridge overbridges (skip high viaducts like M5 at 14.5 m)
+  const ob = nearbyOverbridge(ride.d);
+  if (ob && ob.clearance < 10) {
+    const delta = Math.abs(ride.d - ob.d);
+    const inner = ob.halfW + 2;
+    const outer = inner + 14;
+    if (delta <= outer) {
+      const t = delta <= inner ? 1 : 1 - (delta - inner) / (outer - inner);
+      depth = Math.max(depth, t * t * (3 - 2 * t));
+      if (cover > 2.0) masonryArch = true;
+    }
+  }
+
+  // 2. Unmapped masonry bridge / rock arch baked into DEM (e.g. Avon Gorge trail bridge)
+  if (cover > 2.2) {
+    const moundDepth = Math.min(1, (cover - 2.2) / 2.2);
+    if (moundDepth > depth) {
+      depth = moundDepth;
+      masonryArch = true;
+    }
+  }
+
+  el.hidden = depth <= 0.01;
+  el.classList.toggle('is-masonry-arch', masonryArch);
+  el.style.setProperty('--underpass-depth', depth.toFixed(3));
+  el.style.setProperty('--underpass-center', masonryArch ? '0.62' : '0.16');
 }
 
 function formatKm(m) {
@@ -2023,9 +2469,11 @@ function updateRideUi() {
   const playBtn = document.getElementById('ride-play');
 
   const inSpan = ride.spans.find((s) => ride.d >= s.from && ride.d <= s.to);
+  const underOb = !inSpan ? nearbyOverbridge(ride.d) : null;
   let now;
   if (ride.d >= ride.total - 1) now = 'Arrived at Bristol Temple Meads';
   else if (inSpan) now = `${inSpan.tunnel ? 'In' : 'Crossing'} ${inSpan.name}`;
+  else if (underOb) now = `Passing under ${underOb.name}`;
   else {
     const near = ride.stops.find((s) => Math.abs(s.d - ride.d) < 250);
     const passed = [...ride.stops].reverse().find((s) => s.d <= ride.d);
@@ -2043,31 +2491,135 @@ function updateRideUi() {
   playBtn.dataset.state = ride.playing ? 'playing' : 'paused';
 }
 
+function cameraToCenterPx() {
+  const t = map.transform;
+  if (t && Number.isFinite(t.cameraToCenterDistance) && t.cameraToCenterDistance > 0) {
+    return t.cameraToCenterDistance;
+  }
+  const h = map.getCanvas()?.clientHeight || window.innerHeight || 800;
+  return h * 1.5;
+}
+
+function zoomForDistance(distMetres) {
+  const z = Math.log2((WORLD_CIRC_AT_LAT * cameraToCenterPx()) / (512 * distMetres));
+  return Math.max(12, Math.min(20.9, z));
+}
+
+function distanceForZoom(zoom) {
+  return (WORLD_CIRC_AT_LAT * cameraToCenterPx()) / (512 * (2 ** zoom));
+}
+
+function queryTerrain(lngLat) {
+  if (typeof map.queryTerrainElevation !== 'function') return null;
+  const e = map.queryTerrainElevation(lngLat);
+  return Number.isFinite(e) ? e : null;
+}
+
+// Compute the vertical lift (m) needed so neither the camera eye (including its
+// lateral near-plane frustum) nor the open-air sightline clips into gorge cliffs.
+function terrainLiftNeeded(center, baseCenterZ, bearingDeg, pitchDeg, distM, cab) {
+  if (cab && activeTunnelWindow(ride.d)) return 0;
+  const brgRad = (bearingDeg * Math.PI) / 180;
+  const pitchRad = (pitchDeg * Math.PI) / 180;
+  const horiz = distM * Math.sin(pitchRad);
+  const vert = distM * Math.cos(pitchRad);
+  const sinB = Math.sin(brgRad);
+  const cosB = Math.cos(brgRad);
+  const eyeLng = center[0] - (sinB * horiz) / KX;
+  const eyeLat = center[1] - (cosB * horiz) / KY;
+  const rx = cosB;
+  const ry = -sinB;
+
+  // Don't let the hillside above an upcoming tunnel kick the camera up over the hill
+  const nextTun = ride.structures.find((s) => s.tunnel && s.from > ride.d - 2);
+  const openRayLimit = nextTun ? Math.max(0, nextTun.from - 6 - ride.d) : Infinity;
+
+  const samples = [
+    [0, 0, cab ? 6.5 : 10.0],
+    [0, -6, cab ? 5.0 : 8.0],
+    [0, 6, cab ? 5.0 : 8.0],
+    [0, -12, cab ? 3.5 : 6.0],
+    [0, 12, cab ? 3.5 : 6.0],
+  ];
+  if (cab) {
+    for (const [t, margin] of [[0.2, 5.0], [0.4, 4.0], [0.6, 3.0], [0.8, 2.0]]) {
+      if (t * horiz < openRayLimit) {
+        samples.push([t, 0, margin]);
+        samples.push([t, -4, margin - 1]);
+        samples.push([t, 4, margin - 1]);
+      }
+    }
+  }
+
+  let needed = 0;
+  for (const [t, latOff, margin] of samples) {
+    const lng = eyeLng + (center[0] - eyeLng) * t + (rx * latOff) / KX;
+    const lat = eyeLat + (center[1] - eyeLat) * t + (ry * latOff) / KY;
+    const tz = queryTerrain([lng, lat]);
+    if (tz === null) continue;
+    const rayZ = baseCenterZ + vert * (1 - t);
+    const deficit = (tz + margin) - rayZ;
+    if (deficit > needed) needed = deficit;
+  }
+  return needed;
+}
+
 function placeCamera(dt) {
   if (ride.styleSwitching || !map.style) {
     updateRideUi();
     return;
   }
-  const cam = RIDE_CAMERAS[ride.view] || RIDE_CAMERAS.aerial;
+  const cam = RIDE_CAMERAS[ride.view] || RIDE_CAMERAS.cab;
+  const cab = ride.view === 'cab';
   const here = pointAt(ride.d);
-  const lookFrom = pointAt(Math.max(ride.d - cam.lookBack, 0));
-  const lookTo = pointAt(Math.min(ride.d + cam.lookTo, ride.total));
+
+  // In Cab view, pick a viewport-independent zoom so the eye sits right over the
+  // track (~85 m behind look-at) instead of swinging 200+ m back into gorge cliffs.
+  const zoom = cam.eyeDist ? zoomForDistance(cam.eyeDist) : cam.zoom;
+  const actualD = distanceForZoom(zoom);
+  const basePitch = cam.pitch;
+  const horiz = actualD * Math.sin((basePitch * Math.PI) / 180);
+  const aheadDist = cab ? horiz : cam.ahead;
+
+  const centreD = ride.d >= ride.total - aheadDist ? ride.d : Math.min(ride.d + aheadDist, ride.total);
+  const center = centreD === ride.d ? here : pointAt(centreD);
+
+  const lookFrom = cab ? here : pointAt(Math.max(ride.d - cam.lookBack, 0));
+  const lookTo = cab ? pointAt(Math.min(ride.d + Math.max(aheadDist, cam.lookTo), ride.total)) : pointAt(Math.min(ride.d + cam.lookTo, ride.total));
   const target = bearingOf(lookFrom, lookTo);
   if (ride.bearing === null || dt === null) ride.bearing = target;
   else ride.bearing += angleDelta(target, ride.bearing) * Math.min(1, dt * cam.turnRate);
 
-  const ahead = pointAt(Math.min(ride.d + cam.ahead, ride.total));
-  const centreD = ride.d >= ride.total - cam.ahead ? ride.d : Math.min(ride.d + cam.ahead, ride.total);
+  const baseElev = ride.profile ? trackAt(centreD) * TERRAIN_EXAGGERATION : null;
+  const rawLift = baseElev !== null
+    ? terrainLiftNeeded(center, baseElev, ride.bearing, basePitch, actualD, cab)
+    : 0;
+
+  if (dt === null) {
+    ride.camLift = rawLift;
+  } else if (rawLift >= ride.camLift) {
+    // Lift immediately so the camera never clips inside a cliff for even one frame
+    ride.camLift = rawLift;
+  } else {
+    // Ease gently back down to track level once past the bend
+    ride.camLift += (rawLift - ride.camLift) * Math.min(1, dt * 2.5);
+  }
+
+  const pitch = cab && ride.camLift > 1
+    ? Math.max(73, basePitch - ride.camLift * 0.25)
+    : basePitch;
+
   const camera = {
-    center: centreD === ride.d ? here : ahead,
-    zoom: cam.zoom,
-    pitch: cam.pitch,
+    center,
+    zoom,
+    pitch,
     bearing: ride.bearing,
   };
-  // Aim at track level rather than the ground, so the view doesn't dip at every
-  // bridge or rise over every tunnel
+  // Aim at track level (+ any terrain clearance lift) rather than raw ground
   try {
-    if (ride.profile && !map.getCenterClampedToGround()) camera.elevation = trackAt(centreD) * TERRAIN_EXAGGERATION;
+    if (baseElev !== null && !map.getCenterClampedToGround()) {
+      camera.elevation = baseElev + ride.camLift;
+    }
     map.jumpTo(camera);
     updateTrain(here);
   } catch (err) {
@@ -2119,12 +2671,37 @@ function pauseRide() {
   updateRideUi();
 }
 
+function setBasemapStyle(styleKey, { userInitiated = false } = {}) {
+  if (!OPENFREEMAP_STYLES[styleKey] || styleKey === state.styleKey) return false;
+  if (userInitiated && ride.active) {
+    // Respect explicit mid-ride basemap choice instead of reverting on exit
+    ride.restoreStyle = null;
+  }
+  state.styleKey = styleKey;
+  state.styleGeneration += 1;
+  document.querySelectorAll('.chip-btn[data-style]').forEach((b) => {
+    const active = b.dataset.style === styleKey;
+    b.classList.toggle('is-active', active);
+    b.setAttribute('aria-pressed', String(active));
+  });
+  // Disable style diffing so MapLibre cleanly resets and reliably fires `style.load`
+  ride.styleSwitching = true;
+  map.setStyle(OPENFREEMAP_STYLES[styleKey], { diff: false });
+  return true;
+}
+
 function startRide({ autoplay = true } = {}) {
   if (!prepareRide()) return;
   popup.remove();
   ride.active = true;
   ride.bearing = null;
+  ride.camLift = 0;
   if (ride.d >= ride.total) ride.d = 0;
+
+  const viewSelect = document.getElementById('ride-view');
+  if (viewSelect && RIDE_CAMERAS[viewSelect.value]) ride.view = viewSelect.value;
+  const speedSelect = document.getElementById('ride-speed');
+  if (speedSelect) ride.speed = Number(speedSelect.value) || 0.5;
 
   const panel = document.getElementById('control-panel');
   ride.restorePanel = !panel.classList.contains('is-collapsed');
@@ -2133,12 +2710,19 @@ function startRide({ autoplay = true } = {}) {
   document.getElementById('ride-bar').hidden = false;
   document.querySelectorAll('.tour-btn').forEach((b) => b.classList.remove('is-active'));
 
-  setTerrainEnabled(true);
-  ensureRideLayers();
-  if (ride.profile) map.setCenterClampedToGround(false);
-  else loadTrackProfile();
+  // Default Ride to Satellite basemap, remembering the previous style to restore on exit
+  ride.restoreStyle = state.styleKey !== 'satellite' ? state.styleKey : null;
+  const switchedStyle = setBasemapStyle('satellite');
+
+  setTerrainEnabled(true, { deferMount: switchedStyle });
+  if (!switchedStyle) {
+    ensureRideLayers();
+    if (ride.profile) map.setCenterClampedToGround(false);
+  }
+  if (!ride.profile) loadTrackProfile();
   loadLandmarksIfNeeded();
-  placeCamera(null);
+  if (!switchedStyle) placeCamera(null);
+  else updateRideUi();
   history.replaceState(null, '', `${location.pathname}${location.search}#ride`);
 
   cancelAnimationFrame(ride.raf);
@@ -2160,9 +2744,17 @@ function exitRide({ flyOut = true } = {}) {
   map.setCenterClampedToGround(true);
   removeRideLayers();
   setTerrainEnabled(false);
-  updateTunnelShade(null, false);
+  updateTunnelView(false);
+  updateUnderpassView(false);
   document.getElementById('ride-bar').hidden = true;
   document.getElementById('status-pill').hidden = false;
+
+  const prevStyle = ride.restoreStyle;
+  ride.restoreStyle = null;
+  if (prevStyle && prevStyle !== state.styleKey) {
+    setBasemapStyle(prevStyle);
+  }
+
   if (ride.restorePanel && !isSmallScreen.matches) expandPanel(false);
   if (flyOut) goToTour('line', { animate: true, updateHash: true });
 }
@@ -2176,6 +2768,9 @@ function wireRideControls() {
   document.getElementById('btn-ride').addEventListener('click', () => startRide({ autoplay: true }));
   document.getElementById('ride-play').addEventListener('click', () => (ride.playing ? pauseRide() : playRide()));
   document.getElementById('ride-exit').addEventListener('click', () => exitRide());
+  document.getElementById('ride-lidar').addEventListener('click', () => {
+    setLidarEnabled(!state.lidar);
+  });
   document.getElementById('ride-models').addEventListener('click', () => {
     state.layerVisibility.models = !state.layerVisibility.models;
     setToggleInputsFromState();
@@ -2183,11 +2778,12 @@ function wireRideControls() {
     syncLayerVisibility();
   });
   document.getElementById('ride-view').addEventListener('change', (e) => {
-    ride.view = RIDE_CAMERAS[e.target.value] ? e.target.value : 'aerial';
+    ride.view = RIDE_CAMERAS[e.target.value] ? e.target.value : 'cab';
+    ride.camLift = 0;
     if (ride.active) placeCamera(null);
   });
   document.getElementById('ride-speed').addEventListener('change', (e) => {
-    ride.speed = Number(e.target.value) || 1;
+    ride.speed = Number(e.target.value) || 0.5;
   });
   const progress = document.getElementById('ride-progress');
   progress.addEventListener('input', () => {
@@ -2233,6 +2829,12 @@ function wireControls() {
     });
   });
 
+  // LiDAR surface terrain switch in side panel
+  const lidarToggle = document.getElementById('toggle-lidar');
+  if (lidarToggle) {
+    lidarToggle.addEventListener('change', () => setLidarEnabled(lidarToggle.checked));
+  }
+
   // Guided location tour buttons
   document.querySelectorAll('.tour-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -2244,18 +2846,7 @@ function wireControls() {
   // OpenFreeMap basemap style switcher
   document.querySelectorAll('.chip-btn[data-style]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      const styleKey = btn.dataset.style;
-      if (styleKey === state.styleKey) return;
-      state.styleKey = styleKey;
-      state.styleGeneration += 1;
-      document.querySelectorAll('.chip-btn[data-style]').forEach((b) => {
-        const active = b.dataset.style === styleKey;
-        b.classList.toggle('is-active', active);
-        b.setAttribute('aria-pressed', String(active));
-      });
-      // Disable style diffing so MapLibre cleanly resets and reliably fires `style.load`
-      ride.styleSwitching = true;
-      map.setStyle(OPENFREEMAP_STYLES[styleKey], { diff: false });
+      setBasemapStyle(btn.dataset.style, { userInitiated: true });
     });
   });
 
@@ -2321,7 +2912,7 @@ const geojsonPromise = fetch('data/portishead-layout.geojson')
   })
   .catch((err) => {
     console.error('Failed to load Portishead layout GeoJSON:', err);
-    setStatus('Error loading layout data — serve via local HTTP server (e.g. python3 -m http.server)');
+    setStatus('Error loading layout data — serve via local HTTP server (e.g. ./run.sh)');
     return null;
   });
 
@@ -2331,14 +2922,13 @@ map.on('style.load', async () => {
     await geojsonPromise;
   }
   await routePromise;
-  if (gen === state.styleGeneration && state.geojson) {
+  if (gen !== state.styleGeneration) return;
+  if (state.geojson) {
     await addCustomLayers(gen);
   }
-  // Open a shared link (e.g. #roundabout) at the right place, once
+  if (gen !== state.styleGeneration) return;
+  ride.styleSwitching = false;
   // Basemap switched while 3D is active: restore terrain, track-level elevation, and 3D layers
-  if (gen === state.styleGeneration) {
-    ride.styleSwitching = false;
-  }
   if (ride.active) {
     enableTerrain();
     ensureRideLayers();
@@ -2361,9 +2951,9 @@ map.on('style.load', async () => {
   }
 });
 
-// LiDAR trees as 3D models, shown with the other 3D models (see trees.js)
-initTrees(map, {
+// LiDAR trees as 3D models, shown with the other 3D models when LiDAR is enabled (see trees.js)
+const treesController = initTrees(map, {
   url: 'data/trees.json',
   exaggeration: TERRAIN_EXAGGERATION,
-  isVisible: () => Boolean((ride.active || state.terrain) && state.layerVisibility.models),
+  isVisible: () => Boolean((ride.active || state.terrain) && state.layerVisibility.models && state.lidar),
 });
