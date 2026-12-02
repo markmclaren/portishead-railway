@@ -2,6 +2,9 @@
 // Vanilla ES Module using MapLibre GL JS + OpenFreeMap (zero React)
 
 import { initTrees } from './trees.js';
+import { buildBridgeMeshes, createBridgesLayer } from './bridges.js';
+
+const HAS_DECK_3D = typeof deck !== 'undefined' && Boolean(deck.SimpleMeshLayer && deck.MapLibreOverlay);
 
 // Browsers without <input type="checkbox" switch> support show an ordinary checkbox.
 
@@ -1134,6 +1137,9 @@ function syncLayerVisibility() {
       }
     }
   }
+  if (typeof treesController !== 'undefined' && treesController) {
+    treesController.refresh();
+  }
 }
 
 function setToggleInputsFromState() {
@@ -1436,7 +1442,8 @@ const ride = {
   overbridges: [],
   profile: null, // smoothed track elevation (m) every PROFILE_STEP
   ground: null, // bare-ground elevation (m) every PROFILE_STEP
-  decks: null, // GeoJSON for bridge decks, piers, road overbridges & tunnel portals
+  decks: null, // GeoJSON fallback for bridges when deck.gl isn't available
+  bridgeMeshes: null, // True-3D deck.gl meshes for bridges, Clifton Suspension Bridge, M5 & portals
   landmarks: null, // GeoJSON for the 3D landmarks
   landmarksPromise: null,
   profilePromise: null,
@@ -1959,7 +1966,23 @@ function loadTrackProfile() {
       .then(async (ground) => {
         ride.ground = Float64Array.from(ground, (v) => (Number.isFinite(v) ? v : 0));
         ride.profile = buildTrackProfile(ground);
-        ride.decks = await buildDecks();
+        if (HAS_DECK_3D) {
+          ride.bridgeMeshes = await buildBridgeMeshes({
+            structures: ride.structures,
+            overbridges: ride.overbridges,
+            trackAt,
+            groundAt,
+            pointAt,
+            total: ride.total,
+            sampleElevations,
+            exaggeration: TERRAIN_EXAGGERATION,
+            raisedDeckMin: RAISED_DECK_MIN,
+          });
+          ride.decks = EMPTY_FC;
+          treesController?.refresh();
+        } else {
+          ride.decks = await buildDecks();
+        }
         if (ride.active) {
           map.setCenterClampedToGround(false);
           // If the layers aren't there (basemap mid-switch), style.load adds them with the decks
@@ -2087,12 +2110,20 @@ const EMPTY_FC = { type: 'FeatureCollection', features: [] };
 
 function syncLandmarksFilter() {
   if (!map.getLayer('ride-landmarks')) return;
+  // When deck.gl is active, Clifton Suspension Bridge (lm === 'csb') is drawn as a
+  // smooth true-3D mesh in bridges.js instead of terrain-anchored fill-extrusion.
   // When LiDAR surface terrain is active, buildings (Temple Meads, Ashton Gate)
-  // are already in the 1 m LiDAR terrain with satellite roofs, so only show
-  // deck-referenced structures (Clifton Suspension Bridge) to avoid stacking
-  // 3D models on top of LiDAR roofs. On bare ground (LiDAR off), show all models.
+  // are already in the 1 m LiDAR terrain with satellite roofs, so hide their
+  // fill-extrusion models to avoid stacking on top of LiDAR roofs.
   const lidarBuildingsActive = Boolean(state.lidar && surfaceTerrainUrl);
-  map.setFilter('ride-landmarks', lidarBuildingsActive ? ['==', ['get', 'ref'], 'deck'] : null);
+  if (HAS_DECK_3D) {
+    map.setFilter(
+      'ride-landmarks',
+      lidarBuildingsActive ? ['==', ['get', 'lm'], '__none__'] : ['!=', ['get', 'lm'], 'csb'],
+    );
+  } else {
+    map.setFilter('ride-landmarks', lidarBuildingsActive ? ['==', ['get', 'ref'], 'deck'] : null);
+  }
 }
 
 function ensureLandmarksLayer() {
@@ -2176,6 +2207,9 @@ function setTerrainEnabled(enabled, { deferMount = false } = {}) {
         loadLandmarksIfNeeded();
       }
     }
+    if (HAS_DECK_3D && !ride.profilePromise && prepareRide()) {
+      loadTrackProfile();
+    }
   } else {
     disableTerrain();
     if (!ride.active) {
@@ -2184,6 +2218,9 @@ function setTerrainEnabled(enabled, { deferMount = false } = {}) {
     }
   }
   sync3dControls();
+  if (typeof treesController !== 'undefined' && treesController) {
+    treesController.refresh();
+  }
 }
 
 function ensureRideLayers() {
@@ -2991,10 +3028,14 @@ async function openTrackSegments() {
   return segs;
 }
 
-// LiDAR trees as 3D models, shown with the other 3D models when LiDAR is enabled (see trees.js)
+// LiDAR trees + true-3D bridges/overbridges/portals on one shared deck.gl overlay
 const treesController = initTrees(map, {
   url: 'data/trees.json',
   exaggeration: TERRAIN_EXAGGERATION,
   isVisible: () => Boolean((ride.active || state.terrain) && state.layerVisibility.models && state.lidar),
   getClearanceSegments: openTrackSegments,
+  getExtraLayers: () => {
+    const showBridges = Boolean((ride.active || state.terrain) && state.layerVisibility.models && ride.bridgeMeshes);
+    return [createBridgesLayer(ride.bridgeMeshes, showBridges)];
+  },
 });

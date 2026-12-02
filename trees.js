@@ -309,19 +309,27 @@ function buildLayers(d, visible) {
  */
 export function initTrees(
   map,
-  { url = 'data/trees.json', exaggeration = 1, isVisible = () => true, getClearanceSegments = null } = {},
+  {
+    url = 'data/trees.json',
+    exaggeration = 1,
+    isVisible = () => true,
+    getClearanceSegments = null,
+    getExtraLayers = null,
+  } = {},
 ) {
   if (typeof deck === 'undefined' || !deck.MapLibreOverlay) {
     console.info('Trees unavailable: deck.gl not loaded');
-    return;
+    return null;
   }
   const overlay = new deck.MapLibreOverlay({ interleaved: true, layers: [] });
   let data = null;
   let loading = false;
   let shown = false;
   let culledAt = null;
+  let cachedTreeLayers = [];
+  let lastExtraSig = '';
 
-  function update() {
+  function update(force = false) {
     const want = Boolean(isVisible());
     if (want && !data && !loading) {
       loading = true;
@@ -338,23 +346,33 @@ export function initTrees(
         .then(([raw, segs]) => {
           data = prepare(raw, exaggeration, segs);
           shown = !want; // force a refresh below
-          update();
+          update(true);
         })
         .catch((err) => console.info('Trees unavailable:', err.message));
-      return;
     }
-    if (!data) return;
-    const center = map.getCenter();
-    const moved = !culledAt || metresBetween(center, culledAt) > RECULL_DISTANCE;
-    if (want === shown && !(want && moved)) return;
-    shown = want;
-    if (want && moved) culledAt = center;
-    const empty = { trunks: [], broadleaf: [], conifers: [] };
-    overlay.setProps({ layers: buildLayers(want ? nearby(data, culledAt) : empty, want) });
+
+    let treesDirty = false;
+    if (data) {
+      const center = map.getCenter();
+      const moved = !culledAt || metresBetween(center, culledAt) > RECULL_DISTANCE;
+      if (want !== shown || (want && moved)) {
+        shown = want;
+        if (want && moved) culledAt = center;
+        const empty = { trunks: [], broadleaf: [], conifers: [] };
+        cachedTreeLayers = buildLayers(want ? nearby(data, culledAt) : empty, want);
+        treesDirty = true;
+      }
+    }
+
+    const extra = typeof getExtraLayers === 'function' ? getExtraLayers().filter(Boolean) : [];
+    const extraSig = extra.map((l) => `${l.id}:${l.props.visible}:${l.props.data?.length || 0}`).join('|');
+    if (!force && !treesDirty && extraSig === lastExtraSig) return;
+    lastExtraSig = extraSig;
+    overlay.setProps({ layers: cachedTreeLayers.concat(extra) });
   }
 
   map.addControl(overlay);
-  map.on('render', update);
-  update();
-  return { overlay, refresh: update };
+  map.on('render', () => update(false));
+  update(true);
+  return { overlay, refresh: () => update(true) };
 }
