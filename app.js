@@ -8,9 +8,27 @@ const HAS_DECK_3D = typeof deck !== 'undefined' && Boolean(deck.SimpleMeshLayer 
 
 // Browsers without <input type="checkbox" switch> support show an ordinary checkbox.
 
+const LANDMARK_EXCLUSIONS = {
+  templeMeads: {
+    type: 'Polygon',
+    coordinates: [[
+      [-2.58396, 51.44742], [-2.57898, 51.44742],
+      [-2.57898, 51.45068], [-2.58396, 51.45068],
+      [-2.58396, 51.44742],
+    ]],
+  },
+  ashtonGate: {
+    type: 'Polygon',
+    coordinates: [[
+      [-2.62209, 51.43884], [-2.61873, 51.43884],
+      [-2.61873, 51.44122], [-2.62209, 51.44122],
+      [-2.62209, 51.43884],
+    ]],
+  },
+};
+
 const OPENFREEMAP_STYLES = {
   positron: 'https://tiles.openfreemap.org/styles/positron',
-  liberty: 'https://tiles.openfreemap.org/styles/liberty',
   satellite: {
     version: 8,
     glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
@@ -24,6 +42,11 @@ const OPENFREEMAP_STYLES = {
         maxzoom: 19,
         attribution: 'Imagery &copy; Esri, Maxar, Earthstar Geographics, and the GIS User Community',
       },
+      openmaptiles: {
+        type: 'vector',
+        url: 'https://tiles.openfreemap.org/planet',
+        attribution: '&copy; OpenFreeMap &copy; OpenStreetMap contributors',
+      },
     },
     layers: [
       {
@@ -32,6 +55,58 @@ const OPENFREEMAP_STYLES = {
         source: 'esri-imagery',
         minzoom: 0,
         maxzoom: 22,
+        paint: {
+          'raster-contrast': 0.06,
+          'raster-saturation': 0.08,
+        },
+      },
+      {
+        id: 'satellite-buildings-3d',
+        type: 'fill-extrusion',
+        source: 'openmaptiles',
+        'source-layer': 'building',
+        minzoom: 13.5,
+        layout: {
+          visibility: 'none',
+        },
+        filter: [
+          'all',
+          ['!', ['has', 'hide_3d']],
+          ['!', ['within', LANDMARK_EXCLUSIONS.templeMeads]],
+          ['!', ['within', LANDMARK_EXCLUSIONS.ashtonGate]],
+        ],
+        paint: {
+          'fill-extrusion-base': ['coalesce', ['get', 'render_min_height'], 0],
+          'fill-extrusion-height': ['coalesce', ['get', 'render_height'], 6],
+          'fill-extrusion-color': [
+            'interpolate', ['linear'], ['coalesce', ['get', 'render_height'], 6],
+            4, '#d8d1c5',
+            9, '#cfc7b9',
+            16, '#c4bdb1',
+            28, '#b8bcc2',
+          ],
+          'fill-extrusion-opacity': 0.92,
+          'fill-extrusion-vertical-gradient': true,
+        },
+      },
+      {
+        id: 'satellite-place-labels',
+        type: 'symbol',
+        source: 'openmaptiles',
+        'source-layer': 'place',
+        minzoom: 11.5,
+        filter: ['in', ['get', 'class'], ['literal', ['town', 'village', 'suburb', 'neighbourhood']]],
+        layout: {
+          'text-field': ['coalesce', ['get', 'name:en'], ['get', 'name']],
+          'text-font': ['Noto Sans Bold'],
+          'text-size': ['match', ['get', 'class'], 'town', 13, 'suburb', 12, 11],
+          'text-max-width': 9,
+        },
+        paint: {
+          'text-color': '#ffffff',
+          'text-halo-color': 'rgba(15, 23, 42, 0.82)',
+          'text-halo-width': 1.8,
+        },
       },
     ],
   },
@@ -1137,6 +1212,10 @@ function syncLayerVisibility() {
       }
     }
   }
+  if (map.getLayer('satellite-buildings-3d')) {
+    const show3dBuildings = Boolean((ride.active || state.terrain) && state.layerVisibility.models);
+    map.setLayoutProperty('satellite-buildings-3d', 'visibility', show3dBuildings ? 'visible' : 'none');
+  }
   if (typeof treesController !== 'undefined' && treesController) {
     treesController.refresh();
   }
@@ -1402,8 +1481,16 @@ const displayTerrainReady = (async () => {
   }
 })();
 
+function usingLidarBuildingMesh() {
+  // When 3D architectural models (OpenFreeMap 3D buildings + Temple Meads + Ashton Gate)
+  // are enabled, use clean Mapterhorn 1 m bare-ground terrain so buildings have crisp
+  // shaded vertical walls instead of stretched satellite pixels on LiDAR lumps.
+  // When Models are toggled OFF and LiDAR is ON, fall back to the LiDAR surface mesh.
+  return Boolean(state.lidar && surfaceTerrainUrl && !state.layerVisibility.models);
+}
+
 function activeTerrainUrl() {
-  return state.lidar && surfaceTerrainUrl ? surfaceTerrainUrl : TERRAIN_TILEJSON;
+  return usingLidarBuildingMesh() ? surfaceTerrainUrl : TERRAIN_TILEJSON;
 }
 const RIDE_BASE_SECONDS = 90; // whole journey at "Normal" speed
 const RIDE_CAMERAS = {
@@ -2065,11 +2152,13 @@ async function enableTerrain() {
       });
     }
     if (!map.getLayer('ride-hillshade')) {
-      const beforeId = map.getLayer('route-casing')
-        ? 'route-casing'
-        : map.getLayer('landscaping-fill')
-          ? 'landscaping-fill'
-          : undefined;
+      const beforeId = map.getLayer('satellite-buildings-3d')
+        ? 'satellite-buildings-3d'
+        : map.getLayer('route-casing')
+          ? 'route-casing'
+          : map.getLayer('landscaping-fill')
+            ? 'landscaping-fill'
+            : undefined;
       map.addLayer(
         {
           id: 'ride-hillshade',
@@ -2117,10 +2206,9 @@ function syncLandmarksFilter() {
   if (!map.getLayer('ride-landmarks')) return;
   // When deck.gl is active, Clifton Suspension Bridge (lm === 'csb') is drawn as a
   // smooth true-3D mesh in bridges.js instead of terrain-anchored fill-extrusion.
-  // When LiDAR surface terrain is active, buildings (Temple Meads, Ashton Gate)
-  // are already in the 1 m LiDAR terrain with satellite roofs, so hide their
-  // fill-extrusion models to avoid stacking on top of LiDAR roofs.
-  const lidarBuildingsActive = Boolean(state.lidar && surfaceTerrainUrl);
+  // Temple Meads and Ashton Gate sit cleanly on bare-ground terrain unless raw
+  // LiDAR building mounds are active.
+  const lidarBuildingsActive = usingLidarBuildingMesh();
   if (HAS_DECK_3D) {
     map.setFilter(
       'ride-landmarks',
@@ -2177,7 +2265,7 @@ function sync3dControls() {
     tiltBtn.setAttribute('aria-pressed', String(in3d));
     tiltBtn.textContent = in3d ? 'Back to 2D' : '3D View';
   }
-  const hasLidar = !surfaceTerrainChecked || Boolean(surfaceTerrainUrl);
+  const hasLidar = Boolean(HAS_DECK_3D || !surfaceTerrainChecked || surfaceTerrainUrl);
   // The LiDAR and models switches only matter when there's something 3D to show
   const lidarRow = document.getElementById('lidar-row');
   if (lidarRow) lidarRow.hidden = !(in3d && hasLidar);
@@ -2191,6 +2279,7 @@ function sync3dControls() {
   const modelsRow = document.getElementById('models-row');
   if (modelsRow) modelsRow.hidden = !(ride.active || state.terrain);
   syncLandmarksFilter();
+  syncLayerVisibility();
 }
 
 function setLidarEnabled(enabled) {
@@ -2538,16 +2627,19 @@ function googleMaps3dUrl() {
   const c = map.getCenter();
   const lat = c.lat.toFixed(6);
   const lng = c.lng.toFixed(6);
-  const dist = Math.round(Math.max(150, Math.min(800, distanceForZoom(map.getZoom()) * 1.8)));
+  const dist = Math.round(Math.max(150, Math.min(2500, distanceForZoom(map.getZoom()) * 1.6)));
   const heading = (((map.getBearing() % 360) + 360) % 360).toFixed(1);
-  const tilt = Math.min(70, Math.max(45, map.getPitch())).toFixed(1);
+  const tilt = Math.min(70, Math.max(45, map.getPitch() || 55)).toFixed(1);
   return `https://www.google.com/maps/@${lat},${lng},${dist}a,35y,${heading}h,${tilt}t/data=!3m1!1e3`;
 }
 
 function updateGoogleMapsLink() {
   const el = document.getElementById('ride-gmaps');
   if (!el) return;
-  const show = Boolean(ride.active && !ride.playing);
+  const show = Boolean(
+    (ride.active && !ride.playing) || (!ride.active && state.styleKey === 'satellite'),
+  );
+  el.parentElement?.classList.toggle('is-outside-ride', !ride.active);
   el.hidden = !show;
   if (show) {
     el.href = googleMaps3dUrl();
@@ -2878,6 +2970,7 @@ function setBasemapStyle(styleKey, { userInitiated = false } = {}) {
   // Disable style diffing so MapLibre cleanly resets and reliably fires `style.load`
   ride.styleSwitching = true;
   map.setStyle(OPENFREEMAP_STYLES[styleKey], { diff: false });
+  updateGoogleMapsLink();
   return true;
 }
 
@@ -2977,7 +3070,8 @@ function wireRideControls() {
     state.layerVisibility.models = !state.layerVisibility.models;
     setToggleInputsFromState();
     syncModelsButton();
-    syncLayerVisibility();
+    sync3dControls();
+    if ((state.terrain || ride.active) && !ride.styleSwitching) enableTerrain();
   });
   document.getElementById('ride-view').addEventListener('change', (e) => {
     ride.view = RIDE_CAMERAS[e.target.value] ? e.target.value : 'cab';
@@ -3051,9 +3145,11 @@ function wireRideControls() {
   map.on('dragstart', (e) => {
     if (ride.active && ride.view !== 'cab' && e.originalEvent) pauseRide();
   });
-  // Keep the paused Google Maps 3D link synced if the user pans, zooms or rotates
+  // Keep the Google Maps 3D link synced when paused in Ride or exploring Satellite view
   map.on('moveend', () => {
-    if (ride.active && !ride.playing) updateGoogleMapsLink();
+    if ((ride.active && !ride.playing) || (!ride.active && state.styleKey === 'satellite')) {
+      updateGoogleMapsLink();
+    }
   });
   document.addEventListener('keydown', (e) => {
     if (!ride.active) return;
@@ -3120,6 +3216,8 @@ function wireControls() {
           ensureLandmarksLayer();
           loadLandmarksIfNeeded();
         }
+        sync3dControls();
+        if ((state.terrain || ride.active) && !ride.styleSwitching) enableTerrain();
       }
       syncLayerVisibility();
     });
@@ -3139,10 +3237,27 @@ function wireControls() {
     });
   });
 
-  // OpenFreeMap basemap style switcher
+  // Basemap style switcher (Satellite defaults to 3D; Map defaults to 2D)
   document.querySelectorAll('.chip-btn[data-style]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      setBasemapStyle(btn.dataset.style, { userInitiated: true });
+      const styleKey = btn.dataset.style;
+      const switched = setBasemapStyle(styleKey, { userInitiated: true });
+      if (!switched || ride.active) return;
+      if (styleKey === 'satellite') {
+        state.tilted = true;
+        setTerrainEnabled(true, { deferMount: true });
+        if (map.getPitch() < 20) {
+          const opts = { pitch: 52, bearing: map.getBearing() || -18 };
+          if (reducedMotion.matches) map.jumpTo(opts);
+          else map.easeTo({ ...opts, duration: 650 });
+        }
+      } else if (state.terrain || state.tilted) {
+        state.tilted = false;
+        setTerrainEnabled(false);
+        const opts = { pitch: 0, bearing: 0 };
+        if (reducedMotion.matches) map.jumpTo(opts);
+        else map.easeTo({ ...opts, duration: 600 });
+      }
     });
   });
 

@@ -471,11 +471,13 @@ input[type="checkbox"][switch]:focus-visible {
 /* Basemap & Utility Buttons */
 .basemap-row {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: 1fr 1fr;
   gap: 6px;
+  width: 100%;
 }
 
 .chip-btn {
+  width: 100%;
   min-height: 32px;
   padding: 5px 8px;
   border-radius: 8px;
@@ -647,7 +649,7 @@ input[type="checkbox"][switch]:focus-visible {
   left: 50%;
   bottom: 92px;
   transform: translateX(-50%);
-  z-index: 6;
+  z-index: 16;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -655,6 +657,10 @@ input[type="checkbox"][switch]:focus-visible {
   gap: 8px;
   max-width: calc(100vw - 24px);
   pointer-events: none;
+}
+
+.ride-pills.is-outside-ride {
+  bottom: 60px;
 }
 
 .ride-look-hint {
@@ -972,6 +978,10 @@ input[type="checkbox"][switch]:focus-visible {
 @media (max-width: 760px) {
   .ride-pills {
     bottom: 148px;
+  }
+
+  .ride-pills.is-outside-ride {
+    bottom: 50px;
   }
 
   .ride-pill-btn,

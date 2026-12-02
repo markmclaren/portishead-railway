@@ -242,7 +242,6 @@
           <h2>Map view</h2>
           <div class="basemap-row" role="group" aria-label="Basemap style">
             <button type="button" class="chip-btn is-active" data-style="positron" aria-pressed="true">Map</button>
-            <button type="button" class="chip-btn" data-style="liberty" aria-pressed="false">Liberty</button>
             <button type="button" class="chip-btn" data-style="satellite" aria-pressed="false">Satellite</button>
           </div>
           <div class="utility-row">
@@ -251,12 +250,12 @@
           </div>
           <div id="lidar-row" class="layer-row models-row" hidden>
             <span class="swatch swatch-terrain" aria-hidden="true"></span>
-            <label for="toggle-lidar">LiDAR surface (trees &amp; buildings)</label>
+            <label for="toggle-lidar">LiDAR 3D trees along the line</label>
             <input id="toggle-lidar" type="checkbox" switch checked>
           </div>
           <div id="models-row" class="layer-row models-row" hidden>
             <span class="swatch swatch-models" aria-hidden="true"></span>
-            <label for="toggle-models">3D models (bridges, stadium, Temple Meads)</label>
+            <label for="toggle-models">3D buildings, bridges &amp; landmarks</label>
             <input id="toggle-models" type="checkbox" switch checked data-layer-group="models">
           </div>
         </section>
@@ -366,8 +365,8 @@
           </div>
           <input id="ride-progress" class="ride-progress" type="range" min="0" max="1000" value="0" aria-label="Position along the line">
         </div>
-        <button type="button" id="ride-lidar" class="ride-toggle" aria-pressed="true" aria-label="LiDAR surface terrain">LiDAR</button>
-        <button type="button" id="ride-models" class="ride-toggle" aria-pressed="true" aria-label="Models: 3D landmarks and bridges">Models</button>
+        <button type="button" id="ride-lidar" class="ride-toggle" aria-pressed="true" aria-label="LiDAR 3D trees">LiDAR</button>
+        <button type="button" id="ride-models" class="ride-toggle" aria-pressed="true" aria-label="Models: 3D buildings, bridges and landmarks">Models</button>
         <label class="visually-hidden" for="ride-view">Camera view</label>
         <select id="ride-view" class="ride-speed">
           <option value="aerial">Aerial</option>

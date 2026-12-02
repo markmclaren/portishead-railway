@@ -110,6 +110,7 @@ function serveFile(req, res, filePath, stat) {
   const baseHeaders = {
     'Content-Type': contentType,
     'Accept-Ranges': 'bytes',
+    'Cache-Control': ext === '.pmtiles' ? 'public, max-age=3600' : 'no-cache',
     'Last-Modified': stat.mtime.toUTCString(),
     ETag: etag,
   };
