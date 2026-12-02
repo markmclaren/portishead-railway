@@ -332,16 +332,26 @@
         </div>
       </div>
 
-      <!-- Shown while the 3D ride is paused: open exact spot & angle in Google Maps 3D -->
-      <a id="ride-gmaps" class="ride-gmaps" href="https://www.google.com/maps" target="_blank" rel="noopener noreferrer" hidden>
-        <svg aria-hidden="true" viewBox="0 0 24 24" width="15" height="15">
-          <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z" fill="currentColor"/>
-        </svg>
-        <span>Explore this spot in Google Maps 3D</span>
-        <svg aria-hidden="true" viewBox="0 0 24 24" width="13" height="13">
-          <path d="M14 5h5v5M10 14L19 5M19 13v5a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-      </a>
+      <!-- Floating action pills above the Ride bar (look-around hint, recenter, paused Google Maps 3D) -->
+      <div class="ride-pills">
+        <span id="ride-look-hint" class="ride-look-hint" hidden>Drag or use arrow keys to look around</span>
+        <button type="button" id="ride-recenter" class="ride-pill-btn" hidden>
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="15" height="15">
+            <circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/>
+            <path d="M12 2v3M12 19v3M2 12h3M19 12h3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+          <span id="ride-recenter-label">Recenter view</span>
+        </button>
+        <a id="ride-gmaps" class="ride-gmaps" href="https://www.google.com/maps" target="_blank" rel="noopener noreferrer" hidden>
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="15" height="15">
+            <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z" fill="currentColor"/>
+          </svg>
+          <span>Explore this spot in Google Maps 3D</span>
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="13" height="13">
+            <path d="M14 5h5v5M10 14L19 5M19 13v5a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </a>
+      </div>
 
       <!-- Ride the line controls -->
       <div id="ride-bar" class="ride-bar" role="group" aria-label="Ride the line controls" hidden>

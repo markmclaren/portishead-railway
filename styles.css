@@ -624,19 +624,58 @@ input[type="checkbox"][switch]:focus-visible {
 .status-pill[hidden],
 .ride-bar[hidden],
 .ride-gmaps[hidden],
+.ride-pill-btn[hidden],
+.ride-look-hint[hidden],
 .ride-toggle[hidden],
 .ride-tunnel[hidden],
 .ride-underpass[hidden] {
   display: none;
 }
 
-/* Floating pill shown when the 3D ride is paused to open the spot in Google Maps 3D */
-.ride-gmaps {
+#map.is-cab-look .maplibregl-canvas {
+  cursor: grab;
+  touch-action: pinch-zoom;
+}
+
+#map.is-cab-dragging .maplibregl-canvas {
+  cursor: grabbing;
+}
+
+/* Floating action pills strip above the 3D ride bar */
+.ride-pills {
   position: absolute;
   left: 50%;
   bottom: 92px;
   transform: translateX(-50%);
   z-index: 6;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  max-width: calc(100vw - 24px);
+  pointer-events: none;
+}
+
+.ride-look-hint {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 5px 13px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.72);
+  color: rgba(255, 255, 255, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  font-size: 0.76rem;
+  font-weight: 600;
+  white-space: nowrap;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.ride-pill-btn,
+.ride-gmaps {
+  pointer-events: auto;
   display: inline-flex;
   align-items: center;
   gap: 7px;
@@ -650,15 +689,22 @@ input[type="checkbox"][switch]:focus-visible {
   font-weight: 600;
   text-decoration: none;
   white-space: nowrap;
+  cursor: pointer;
   box-shadow: var(--shadow-elevated);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
   transition: background-color 0.14s ease, border-color 0.14s ease;
 }
 
+.ride-pill-btn:hover,
 .ride-gmaps:hover {
   background: var(--bg-hover);
   border-color: var(--accent-color);
+}
+
+.ride-pill-btn svg {
+  color: var(--accent-color);
+  flex-shrink: 0;
 }
 
 .ride-gmaps svg:first-child {
@@ -917,16 +963,20 @@ input[type="checkbox"][switch]:focus-visible {
   .ride-toggle,
   .ride-speed,
   .ride-exit,
+  .ride-pill-btn,
   .ride-gmaps {
     min-height: 40px;
   }
 }
 
 @media (max-width: 760px) {
-  .ride-gmaps {
+  .ride-pills {
     bottom: 148px;
+  }
+
+  .ride-pill-btn,
+  .ride-gmaps {
     font-size: 0.76rem;
-    max-width: calc(100vw - 24px);
   }
 
   .ride-bar {

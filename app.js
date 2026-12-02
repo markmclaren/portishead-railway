@@ -344,7 +344,7 @@ const map = new maplibregl.Map({
   zoom: TOUR_VIEWS.overview.zoom,
   minZoom: 9,
   maxZoom: 21,
-  maxPitch: 82,
+  maxPitch: 85,
   attributionControl: true,
 });
 
@@ -1436,6 +1436,11 @@ const ride = {
   last: 0,
   bearing: null,
   camLift: 0,
+  lookYaw: 0, // cab head-turn offset in degrees (-180..+180)
+  lookPitch: 0, // cab head-tilt offset in degrees (-23..+4 -> pitch 58°..85°)
+  recentering: false,
+  hasLooked: false,
+  lookHintTimer: 0,
   stops: [],
   spans: [],
   structures: [],
@@ -2573,9 +2578,92 @@ function queryTerrain(lngLat) {
   return Number.isFinite(e) ? e : null;
 }
 
+function wrapAngle180(deg) {
+  return ((((deg + 180) % 360) + 360) % 360) - 180;
+}
+
+const CAB_EYE_HEIGHT = 13.3; // eye height above rails (m, = 85 * cos(81°))
+const CAB_PITCH_MIN = 55;
+const CAB_PITCH_MAX = 85;
+const CAB_LOOK_PITCH_MIN = CAB_PITCH_MIN - RIDE_CAMERAS.cab.pitch; // -26°
+const CAB_LOOK_PITCH_MAX = CAB_PITCH_MAX - RIDE_CAMERAS.cab.pitch; // +4°
+
+function isLookingOffCenter() {
+  return Math.abs(ride.lookYaw) > 3 || Math.abs(ride.lookPitch) > 1.5;
+}
+
+function updateLookUi() {
+  const btn = document.getElementById('ride-recenter');
+  const label = document.getElementById('ride-recenter-label');
+  const hint = document.getElementById('ride-look-hint');
+  const inCab = Boolean(ride.active && ride.view === 'cab');
+  const offCenter = inCab && isLookingOffCenter();
+
+  if (btn) {
+    btn.hidden = !offCenter;
+    if (offCenter && label) {
+      const yaw = Math.round(ride.lookYaw);
+      const absYaw = Math.abs(yaw);
+      let dir;
+      if (absYaw >= 145) dir = 'Looking back';
+      else if (absYaw >= 8) dir = `Looking ${yaw < 0 ? 'left' : 'right'} ${absYaw}°`;
+      else dir = ride.lookPitch > 0 ? 'Looking up' : 'Looking down';
+      label.textContent = `${dir} · Recenter`;
+    }
+  }
+  if (hint && (!inCab || ride.hasLooked || offCenter)) {
+    hint.hidden = true;
+  }
+}
+
+function showCabLookHint() {
+  const hint = document.getElementById('ride-look-hint');
+  if (!hint) return;
+  clearTimeout(ride.lookHintTimer);
+  if (ride.active && ride.view === 'cab' && !ride.hasLooked && !isLookingOffCenter()) {
+    hint.hidden = false;
+    ride.lookHintTimer = setTimeout(() => { hint.hidden = true; }, 6500);
+  } else {
+    hint.hidden = true;
+  }
+}
+
+function syncCabLookMode() {
+  const cabLook = Boolean(ride.active && ride.view === 'cab');
+  const mapEl = document.getElementById('map');
+  if (mapEl) {
+    mapEl.classList.toggle('is-cab-look', cabLook);
+    if (!cabLook) mapEl.classList.remove('is-cab-dragging');
+  }
+  if (cabLook) {
+    map.dragPan.disable();
+    map.dragRotate.disable();
+    map.doubleClickZoom.disable();
+  } else {
+    map.dragPan.enable();
+    map.dragRotate.enable();
+    map.doubleClickZoom.enable();
+  }
+  updateLookUi();
+}
+
+function recenterCabView({ instant = false } = {}) {
+  if (!isLookingOffCenter() && ride.lookYaw === 0 && ride.lookPitch === 0) return;
+  if (instant || reducedMotion.matches) {
+    ride.lookYaw = 0;
+    ride.lookPitch = 0;
+    ride.recentering = false;
+    if (ride.active) placeCamera(0);
+    else updateLookUi();
+  } else {
+    ride.recentering = true;
+    ensureRideLoop();
+  }
+}
+
 // Compute the vertical lift (m) needed so neither the camera eye (including its
 // lateral near-plane frustum) nor the open-air sightline clips into gorge cliffs.
-function terrainLiftNeeded(center, baseCenterZ, bearingDeg, pitchDeg, distM, cab) {
+function terrainLiftNeeded(center, baseCenterZ, bearingDeg, pitchDeg, distM, cab, lookingSideways = false) {
   if (cab && activeTunnelWindow(ride.d)) return 0;
   const brgRad = (bearingDeg * Math.PI) / 180;
   const pitchRad = (pitchDeg * Math.PI) / 180;
@@ -2599,7 +2687,9 @@ function terrainLiftNeeded(center, baseCenterZ, bearingDeg, pitchDeg, distM, cab
     [0, -12, cab ? 3.5 : 6.0],
     [0, 12, cab ? 3.5 : 6.0],
   ];
-  if (cab) {
+  // Only check far sightline when facing down the track; looking sideways at a gorge
+  // cliff should keep the cab on the rails rather than lifting onto the cliff top.
+  if (cab && !lookingSideways) {
     for (const [t, margin] of [[0.2, 5.0], [0.4, 4.0], [0.6, 3.0], [0.8, 2.0]]) {
       if (t * horiz < openRayLimit) {
         samples.push([t, 0, margin]);
@@ -2631,47 +2721,76 @@ function placeCamera(dt) {
   const cab = ride.view === 'cab';
   const here = pointAt(ride.d);
 
-  // In Cab view, pick a viewport-independent zoom so the eye sits right over the
-  // track (~85 m behind look-at) instead of swinging 200+ m back into gorge cliffs.
-  const zoom = cam.eyeDist ? zoomForDistance(cam.eyeDist) : cam.zoom;
-  const actualD = distanceForZoom(zoom);
-  const basePitch = cam.pitch;
-  const horiz = actualD * Math.sin((basePitch * Math.PI) / 180);
-  const aheadDist = cab ? horiz : cam.ahead;
-
-  const centreD = ride.d >= ride.total - aheadDist ? ride.d : Math.min(ride.d + aheadDist, ride.total);
-  const center = centreD === ride.d ? here : pointAt(centreD);
-
+  // Compute track heading along the railway
   const lookFrom = cab ? here : pointAt(Math.max(ride.d - cam.lookBack, 0));
-  const lookTo = cab ? pointAt(Math.min(ride.d + Math.max(aheadDist, cam.lookTo), ride.total)) : pointAt(Math.min(ride.d + cam.lookTo, ride.total));
+  const lookTo = pointAt(Math.min(ride.d + cam.lookTo, ride.total));
   const target = bearingOf(lookFrom, lookTo);
   if (ride.bearing === null || dt === null) ride.bearing = target;
   else ride.bearing += angleDelta(target, ride.bearing) * Math.min(1, dt * cam.turnRate);
 
-  const baseElev = ride.profile ? trackAt(centreD) * TERRAIN_EXAGGERATION : null;
-  const rawLift = baseElev !== null
-    ? terrainLiftNeeded(center, baseElev, ride.bearing, basePitch, actualD, cab)
-    : 0;
+  let center, zoom, pitch, viewBearing, baseElev, actualD;
 
-  if (dt === null) {
-    ride.camLift = rawLift;
-  } else if (rawLift >= ride.camLift) {
-    // Lift immediately so the camera never clips inside a cliff for even one frame
-    ride.camLift = rawLift;
+  if (cab) {
+    // Keep camera eye locked on the train cab (`here`) at CAB_EYE_HEIGHT above the rails
+    // while pivoting viewBearing & viewPitch freely around the cab.
+    viewBearing = ride.bearing + ride.lookYaw;
+    const desiredPitch = Math.max(CAB_PITCH_MIN, Math.min(CAB_PITCH_MAX, cam.pitch + ride.lookPitch));
+    const desiredPitchRad = (desiredPitch * Math.PI) / 180;
+    const targetD = Math.max(24, Math.min(115, CAB_EYE_HEIGHT / Math.cos(desiredPitchRad)));
+    zoom = zoomForDistance(targetD);
+    actualD = distanceForZoom(zoom);
+    const horiz = actualD * Math.sin(desiredPitchRad);
+    const vert = actualD * Math.cos(desiredPitchRad);
+    const brgRad = (viewBearing * Math.PI) / 180;
+
+    // Project center `horiz` ahead from `here` along `viewBearing` so the eye sits right at `here`
+    const lookingForward = Math.abs(ride.lookYaw) < 2 && Math.abs(ride.lookPitch) < 0.5;
+    if (lookingForward) {
+      const centreD = ride.d >= ride.total - horiz ? ride.d : Math.min(ride.d + horiz, ride.total);
+      center = centreD === ride.d ? here : pointAt(centreD);
+    } else {
+      center = [
+        here[0] + (Math.sin(brgRad) * horiz) / KX,
+        here[1] + (Math.cos(brgRad) * horiz) / KY,
+      ];
+    }
+
+    const trackZ = ride.profile ? trackAt(ride.d) * TERRAIN_EXAGGERATION : null;
+    // Keep eye height constant at trackZ + CAB_EYE_HEIGHT even when tilting up toward 85°
+    baseElev = trackZ !== null ? trackZ + (CAB_EYE_HEIGHT - vert) : null;
+    const lookingSideways = Math.abs(ride.lookYaw) > 25;
+    const rawLift = baseElev !== null
+      ? terrainLiftNeeded(center, baseElev, viewBearing, desiredPitch, actualD, true, lookingSideways)
+      : 0;
+
+    if (dt === null) ride.camLift = rawLift;
+    else if (rawLift >= ride.camLift) ride.camLift = rawLift;
+    else ride.camLift += (rawLift - ride.camLift) * Math.min(1, dt * 2.5);
+
+    pitch = ride.camLift > 1 && Math.abs(ride.lookPitch) < 0.5
+      ? Math.max(73, desiredPitch - ride.camLift * 0.25)
+      : desiredPitch;
   } else {
-    // Ease gently back down to track level once past the bend
-    ride.camLift += (rawLift - ride.camLift) * Math.min(1, dt * 2.5);
+    zoom = cam.zoom;
+    actualD = distanceForZoom(zoom);
+    pitch = cam.pitch;
+    viewBearing = ride.bearing;
+    const centreD = ride.d >= ride.total - cam.ahead ? ride.d : Math.min(ride.d + cam.ahead, ride.total);
+    center = centreD === ride.d ? here : pointAt(centreD);
+    baseElev = ride.profile ? trackAt(centreD) * TERRAIN_EXAGGERATION : null;
+    const rawLift = baseElev !== null
+      ? terrainLiftNeeded(center, baseElev, viewBearing, pitch, actualD, false, false)
+      : 0;
+    if (dt === null) ride.camLift = rawLift;
+    else if (rawLift >= ride.camLift) ride.camLift = rawLift;
+    else ride.camLift += (rawLift - ride.camLift) * Math.min(1, dt * 2.5);
   }
-
-  const pitch = cab && ride.camLift > 1
-    ? Math.max(73, basePitch - ride.camLift * 0.25)
-    : basePitch;
 
   const camera = {
     center,
     zoom,
     pitch,
-    bearing: ride.bearing,
+    bearing: viewBearing,
   };
   // Aim at track level (+ any terrain clearance lift) rather than raw ground
   try {
@@ -2683,6 +2802,7 @@ function placeCamera(dt) {
   } catch (err) {
     /* style may still be mid-reload; next frame or style.load catches up */
   }
+  updateLookUi();
   updateRideUi();
 }
 
@@ -2705,14 +2825,27 @@ function rideFrame(ts) {
   }
   const dt = ride.last ? Math.min((ts - ride.last) / 1000, 0.1) : 0;
   ride.last = ts;
+  let moved = false;
+  if (ride.recentering) {
+    const k = Math.min(1, dt * 7);
+    ride.lookYaw += (0 - ride.lookYaw) * k;
+    ride.lookPitch += (0 - ride.lookPitch) * k;
+    if (Math.abs(ride.lookYaw) < 0.25 && Math.abs(ride.lookPitch) < 0.15) {
+      ride.lookYaw = 0;
+      ride.lookPitch = 0;
+      ride.recentering = false;
+    }
+    moved = true;
+  }
   if (ride.playing) {
     ride.d += (ride.total / RIDE_BASE_SECONDS) * ride.speed * dt;
     if (ride.d >= ride.total) {
       ride.d = ride.total;
       ride.playing = false;
     }
-    placeCamera(dt);
+    moved = true;
   }
+  if (moved) placeCamera(dt);
 }
 
 function playRide() {
@@ -2754,12 +2887,17 @@ function startRide({ autoplay = true } = {}) {
   ride.active = true;
   ride.bearing = null;
   ride.camLift = 0;
+  ride.lookYaw = 0;
+  ride.lookPitch = 0;
+  ride.recentering = false;
   if (ride.d >= ride.total) ride.d = 0;
 
   const viewSelect = document.getElementById('ride-view');
   if (viewSelect && RIDE_CAMERAS[viewSelect.value]) ride.view = viewSelect.value;
   const speedSelect = document.getElementById('ride-speed');
   if (speedSelect) ride.speed = Number(speedSelect.value) || 0.5;
+  syncCabLookMode();
+  showCabLookHint();
 
   const panel = document.getElementById('control-panel');
   ride.restorePanel = !panel.classList.contains('is-collapsed');
@@ -2795,10 +2933,15 @@ function exitRide({ flyOut = true } = {}) {
   if (!ride.active) return;
   ride.active = false;
   ride.playing = false;
+  ride.lookYaw = 0;
+  ride.lookPitch = 0;
+  ride.recentering = false;
+  clearTimeout(ride.lookHintTimer);
   state.tilted = false;
   cancelAnimationFrame(ride.raf);
   ride.raf = 0;
   ride.styleSwitching = false;
+  syncCabLookMode();
   map.setCenterClampedToGround(true);
   removeRideLayers();
   setTerrainEnabled(false);
@@ -2839,7 +2982,15 @@ function wireRideControls() {
   document.getElementById('ride-view').addEventListener('change', (e) => {
     ride.view = RIDE_CAMERAS[e.target.value] ? e.target.value : 'cab';
     ride.camLift = 0;
+    ride.lookYaw = 0;
+    ride.lookPitch = 0;
+    ride.recentering = false;
+    syncCabLookMode();
+    showCabLookHint();
     if (ride.active) placeCamera(null);
+  });
+  document.getElementById('ride-recenter').addEventListener('click', () => {
+    recenterCabView();
   });
   document.getElementById('ride-speed').addEventListener('change', (e) => {
     ride.speed = Number(e.target.value) || 0.5;
@@ -2850,9 +3001,55 @@ function wireRideControls() {
     ride.d = (Number(progress.value) / 1000) * ride.total;
     placeCamera(null);
   });
-  // If someone grabs the map mid-ride, pause so we don't fight them
+  // Direct drag-to-look-around in Cab view (left/right 360°, up/down) without pausing the train
+  const canvas = map.getCanvas();
+  const activePointers = new Set();
+  let lookDrag = null;
+  canvas.addEventListener('pointerdown', (e) => {
+    if (!ride.active || ride.view !== 'cab') return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    activePointers.add(e.pointerId);
+    if (activePointers.size > 1) {
+      // Multi-touch (e.g. pinch zoom): yield to MapLibre
+      lookDrag = null;
+      document.getElementById('map')?.classList.remove('is-cab-dragging');
+      return;
+    }
+    lookDrag = { id: e.pointerId, x: e.clientX, y: e.clientY };
+    ride.recentering = false;
+    try { canvas.setPointerCapture(e.pointerId); } catch { /* ignore */ }
+    document.getElementById('map')?.classList.add('is-cab-dragging');
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    if (!lookDrag || e.pointerId !== lookDrag.id || !ride.active || ride.view !== 'cab') return;
+    const dx = e.clientX - lookDrag.x;
+    const dy = e.clientY - lookDrag.y;
+    lookDrag.x = e.clientX;
+    lookDrag.y = e.clientY;
+    if (Math.abs(dx) < 0.1 && Math.abs(dy) < 0.1) return;
+    ride.hasLooked = true;
+    ride.lookYaw = wrapAngle180(ride.lookYaw - dx * 0.28);
+    ride.lookPitch = Math.max(CAB_LOOK_PITCH_MIN, Math.min(CAB_LOOK_PITCH_MAX, ride.lookPitch + dy * 0.14));
+    placeCamera(0);
+  });
+  const endLookDrag = (e) => {
+    activePointers.delete(e.pointerId);
+    if (lookDrag && e.pointerId === lookDrag.id) {
+      lookDrag = null;
+      document.getElementById('map')?.classList.remove('is-cab-dragging');
+    }
+  };
+  canvas.addEventListener('pointerup', endLookDrag);
+  canvas.addEventListener('pointercancel', endLookDrag);
+  canvas.addEventListener('dblclick', (e) => {
+    if (!ride.active || ride.view !== 'cab') return;
+    e.preventDefault();
+    recenterCabView();
+  });
+
+  // In Aerial view, grabbing the map pauses so we don't fight the user
   map.on('dragstart', (e) => {
-    if (ride.active && e.originalEvent) pauseRide();
+    if (ride.active && ride.view !== 'cab' && e.originalEvent) pauseRide();
   });
   // Keep the paused Google Maps 3D link synced if the user pans, zooms or rotates
   map.on('moveend', () => {
@@ -2860,7 +3057,43 @@ function wireRideControls() {
   });
   document.addEventListener('keydown', (e) => {
     if (!ride.active) return;
-    if (e.key === 'Escape') exitRide();
+    if (e.key === 'Escape') {
+      exitRide();
+      return;
+    }
+    if (ride.view !== 'cab') return;
+    const tag = document.activeElement?.tagName;
+    if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+
+    const k = e.key;
+    if (k === 'ArrowLeft' || k === 'a' || k === 'A') {
+      e.preventDefault();
+      ride.recentering = false;
+      ride.hasLooked = true;
+      ride.lookYaw = wrapAngle180(ride.lookYaw - 12);
+      placeCamera(0);
+    } else if (k === 'ArrowRight' || k === 'd' || k === 'D') {
+      e.preventDefault();
+      ride.recentering = false;
+      ride.hasLooked = true;
+      ride.lookYaw = wrapAngle180(ride.lookYaw + 12);
+      placeCamera(0);
+    } else if (k === 'ArrowUp' || k === 'w' || k === 'W') {
+      e.preventDefault();
+      ride.recentering = false;
+      ride.hasLooked = true;
+      ride.lookPitch = Math.min(CAB_LOOK_PITCH_MAX, ride.lookPitch + 2.5);
+      placeCamera(0);
+    } else if (k === 'ArrowDown' || k === 's' || k === 'S') {
+      e.preventDefault();
+      ride.recentering = false;
+      ride.hasLooked = true;
+      ride.lookPitch = Math.max(CAB_LOOK_PITCH_MIN, ride.lookPitch - 4);
+      placeCamera(0);
+    } else if (k === 'r' || k === 'R' || k === '0') {
+      e.preventDefault();
+      recenterCabView();
+    }
   });
 }
 
