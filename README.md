@@ -11,6 +11,7 @@ Official updates: [Network Rail – The Portishead Line](https://www.networkrail
 Each "Key changes" view has its own link, for example:
 
 - `…/portishead-railway/#ride`: opens the 3D ride along the line, ready to play
+- `…/portishead-railway/#ride-from-bristol`: the 3D ride the other way, from Bristol Temple Meads to Portishead
 - `…/portishead-railway/#line`: the whole line to Bristol Temple Meads
 - `…/portishead-railway/#pill`: the new Pill station
 - `…/portishead-railway/#roundabout`: the moved roundabout and Phoenix Way
@@ -23,6 +24,10 @@ Each "Key changes" view has its own link, for example:
 ## Facebook/GitHub Pages note
 
 Update the `og:url` and `og:image` lines near the top of `index.html`. Facebook needs those to be full web addresses to show the preview card. After publishing, paste the link into the [Facebook Sharing Debugger](https://developers.facebook.com/tools/debug/) and press "Scrape Again" so Facebook picks up the preview image.
+
+## Feedback link
+
+The "Spotted something wrong?" line in Sources & Notes stays hidden until you paste the Facebook post's link into `data-url` on `<p id="feedback-line">` in `index.html`.
 
 ## Running locally
 

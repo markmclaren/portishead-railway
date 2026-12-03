@@ -1368,9 +1368,12 @@ function bindFeatureInteractions() {
   });
 }
 
+const isTouchScreen = window.matchMedia('(pointer: coarse)');
+
 function setStatus(text) {
   const el = document.getElementById('status-text');
-  if (el) el.textContent = text;
+  // "Tap" reads better than "Click" on phones and tablets
+  if (el) el.textContent = isTouchScreen.matches ? text.replace(/\bClick\b/g, 'Tap') : text;
 }
 
 // ==========================================================================
@@ -1445,7 +1448,7 @@ function goToTour(key, { animate = true, updateHash = false } = {}) {
 
 function tourFromHash() {
   const key = decodeURIComponent(location.hash.replace(/^#/, ''));
-  if (key === 'ride') return 'ride';
+  if (key === 'ride' || key === 'ride-from-bristol') return key;
   return Object.hasOwn(TOUR_VIEWS, key) ? key : null;
 }
 
@@ -1513,7 +1516,9 @@ const ride = {
   active: false,
   playing: false,
   styleSwitching: false,
-  view: 'cab',
+  view: 'aerial',
+  direction: 'outbound', // 'outbound' = Portishead → Bristol, 'inbound' = Bristol → Portishead
+  pathGeneration: 0, // bumps when the direction flips so stale profile builds are ignored
   restoreStyle: null,
   path: null,
   cum: null,
@@ -1571,18 +1576,27 @@ function alongDistance(pt) {
   return bestD;
 }
 
+const RIDE_TERMINI = {
+  outbound: { from: 'Portishead Station', fromShort: 'Portishead', to: 'Bristol Temple Meads' },
+  inbound: { from: 'Bristol Temple Meads', fromShort: 'Temple Meads', to: 'Portishead Station' },
+};
+const rideTermini = () => RIDE_TERMINI[ride.direction] || RIDE_TERMINI.outbound;
+
 function prepareRide() {
   if (ride.path) return true;
   const feat = state.route && state.route.features.find((f) => f.properties.category === 'ride_path');
   if (!feat) return false;
-  ride.path = feat.geometry.coordinates;
+  // The stored path runs Portishead → Temple Meads; reverse it for the inbound ride
+  ride.path = ride.direction === 'inbound'
+    ? [...feat.geometry.coordinates].reverse()
+    : feat.geometry.coordinates;
   ride.cum = [0];
   for (let i = 1; i < ride.path.length; i++) {
     ride.cum.push(ride.cum[i - 1] + segDist(ride.path[i - 1], ride.path[i]));
   }
   ride.total = ride.cum[ride.cum.length - 1];
 
-  ride.stops = [{ name: 'Portishead Station', d: 0 }];
+  ride.stops = ride.direction === 'inbound' ? [] : [{ name: 'Portishead Station', d: 0 }];
   ride.spans = [];
   ride.structures = [];
   ride.overbridges = [];
@@ -1640,8 +1654,54 @@ function prepareRide() {
   ride.structures.sort((x, y) => x.from - y.from);
   ride.overbridges.sort((x, y) => x.d - y.d);
   ride.spans = ride.structures;
+  if (ride.direction === 'inbound') {
+    // Temple Meads is already a stop near d = 0; Portishead is the end of the line
+    ride.stops = ride.stops.filter((st) => st.name !== 'Bristol Temple Meads');
+    ride.stops.push({ name: 'Portishead Station', d: ride.total });
+  }
   ride.stops.sort((x, y) => x.d - y.d);
   return true;
+}
+
+// Flip the ride between Portishead → Bristol and Bristol → Portishead, keeping
+// the train at the same spot on the line. Ground-elevation tiles are cached, so
+// rebuilding the track profile for the reversed path is quick.
+function setRideDirection(direction, { keepPosition = true } = {}) {
+  if (!RIDE_TERMINI[direction] || direction === ride.direction) return false;
+  const prevTotal = ride.total;
+  const prevD = ride.d;
+  ride.direction = direction;
+  ride.pathGeneration += 1;
+  ride.path = null;
+  ride.cum = null;
+  ride.profile = null;
+  ride.ground = null;
+  ride.profilePromise = null;
+  ride.bridgeMeshes = null;
+  ride.decks = null;
+  ride.bearing = null;
+  ride.camLift = 0;
+  if (!prepareRide()) return false;
+  ride.d = keepPosition && prevTotal ? Math.max(0, Math.min(ride.total, ride.total - prevD)) : 0;
+  syncDirectionUi();
+  if (ride.active) {
+    map.setCenterClampedToGround(true);
+    loadTrackProfile();
+    history.replaceState(null, '', `${location.pathname}${location.search}#${rideHashKey()}`);
+    placeCamera(null);
+  }
+  return true;
+}
+
+const rideHashKey = () => (ride.direction === 'inbound' ? 'ride-from-bristol' : 'ride');
+
+function syncDirectionUi() {
+  const btn = document.getElementById('ride-reverse');
+  if (btn) {
+    const other = ride.direction === 'inbound' ? 'Portishead to Bristol' : 'Bristol to Portishead';
+    btn.setAttribute('aria-label', `Reverse direction: ride ${other}`);
+    btn.title = `Ride ${other} instead`;
+  }
 }
 
 // --- Track-level profile ---------------------------------------------------
@@ -2054,8 +2114,11 @@ async function buildDecks() {
 
 function loadTrackProfile() {
   if (!ride.profilePromise) {
+    const gen = ride.pathGeneration;
+    const stale = () => gen !== ride.pathGeneration;
     ride.profilePromise = sampleGroundProfile()
       .then(async (ground) => {
+        if (stale()) return;
         ride.ground = Float64Array.from(ground, (v) => (Number.isFinite(v) ? v : 0));
         ride.profile = buildTrackProfile(ground);
         if (HAS_DECK_3D) {
@@ -2070,10 +2133,12 @@ function loadTrackProfile() {
             exaggeration: TERRAIN_EXAGGERATION,
             raisedDeckMin: RAISED_DECK_MIN,
           });
+          if (stale()) return;
           ride.decks = EMPTY_FC;
           treesController?.refresh();
         } else {
           ride.decks = await buildDecks();
+          if (stale()) return;
         }
         if (ride.active) {
           map.setCenterClampedToGround(false);
@@ -2086,7 +2151,7 @@ function loadTrackProfile() {
       .catch((err) => {
         // Fall back to following the ground, as before
         console.warn('Track profile unavailable:', err);
-        ride.profilePromise = null;
+        if (!stale()) ride.profilePromise = null;
       });
   }
   return ride.profilePromise;
@@ -2602,19 +2667,20 @@ function updateRideUi() {
   const inSpan = ride.spans.find((s) => ride.d >= s.from && ride.d <= s.to);
   const underOb = !inSpan ? nearbyOverbridge(ride.d) : null;
   let now;
-  if (ride.d >= ride.total - 1) now = 'Arrived at Bristol Temple Meads';
+  const termini = rideTermini();
+  if (ride.d >= ride.total - 1) now = `Arrived at ${termini.to}`;
   else if (inSpan) now = `${inSpan.tunnel ? 'In' : 'Crossing'} ${inSpan.name}`;
   else if (underOb) now = `Passing under ${underOb.name}`;
   else {
     const near = ride.stops.find((s) => Math.abs(s.d - ride.d) < 250);
     const passed = [...ride.stops].reverse().find((s) => s.d <= ride.d);
-    now = near ? `Passing ${near.name}` : `After ${passed ? passed.name : 'Portishead'}`;
+    now = near ? `Passing ${near.name}` : `After ${passed ? passed.name : termini.fromShort}`;
   }
-  if (ride.d < 30) now = 'Leaving Portishead Station';
+  if (ride.d < 30) now = `Leaving ${termini.from}`;
   nowEl.textContent = now;
 
   const next = ride.stops.find((s) => s.d > ride.d + 250);
-  nextEl.textContent = next ? `Next: ${next.name} · ${formatKm(next.d - ride.d)}` : `${formatKm(ride.total)} from Portishead`;
+  nextEl.textContent = next ? `Next: ${next.name} · ${formatKm(next.d - ride.d)}` : `${formatKm(ride.total)} from ${termini.fromShort}`;
   progress.value = String(Math.round((ride.d / ride.total) * 1000));
   progress.setAttribute('aria-valuetext', `${formatKm(ride.d)} of ${formatKm(ride.total)}`);
 
@@ -2974,8 +3040,11 @@ function setBasemapStyle(styleKey, { userInitiated = false } = {}) {
   return true;
 }
 
-function startRide({ autoplay = true } = {}) {
+function startRide({ autoplay = true, direction = null } = {}) {
+  hideMobileIntro({ remember: false });
+  if (direction && direction !== ride.direction) setRideDirection(direction, { keepPosition: false });
   if (!prepareRide()) return;
+  syncDirectionUi();
   popup.remove();
   ride.active = true;
   ride.bearing = null;
@@ -3012,7 +3081,7 @@ function startRide({ autoplay = true } = {}) {
   loadLandmarksIfNeeded();
   if (!switchedStyle) placeCamera(null);
   else updateRideUi();
-  history.replaceState(null, '', `${location.pathname}${location.search}#ride`);
+  history.replaceState(null, '', `${location.pathname}${location.search}#${rideHashKey()}`);
 
   cancelAnimationFrame(ride.raf);
   ride.raf = 0;
@@ -3060,7 +3129,12 @@ function syncModelsButton() {
 }
 
 function wireRideControls() {
-  document.getElementById('btn-ride').addEventListener('click', () => startRide({ autoplay: true }));
+  document.getElementById('btn-ride').addEventListener('click', () => startRide({ autoplay: true, direction: 'outbound' }));
+  document.getElementById('btn-ride-inbound')?.addEventListener('click', () => startRide({ autoplay: true, direction: 'inbound' }));
+  document.getElementById('ride-reverse')?.addEventListener('click', () => {
+    setRideDirection(ride.direction === 'inbound' ? 'outbound' : 'inbound');
+    updateRideUi();
+  });
   document.getElementById('ride-play').addEventListener('click', () => (ride.playing ? pauseRide() : playRide()));
   document.getElementById('ride-exit').addEventListener('click', () => exitRide());
   document.getElementById('ride-lidar').addEventListener('click', () => {
@@ -3074,7 +3148,7 @@ function wireRideControls() {
     if ((state.terrain || ride.active) && !ride.styleSwitching) enableTerrain();
   });
   document.getElementById('ride-view').addEventListener('change', (e) => {
-    ride.view = RIDE_CAMERAS[e.target.value] ? e.target.value : 'cab';
+    ride.view = RIDE_CAMERAS[e.target.value] ? e.target.value : 'aerial';
     ride.camLift = 0;
     ride.lookYaw = 0;
     ride.lookPitch = 0;
@@ -3297,11 +3371,53 @@ wireControls();
 // On phones the panel would cover the map, so start with it closed
 if (isSmallScreen.matches) collapsePanel(false);
 
+setStatus(document.getElementById('status-text')?.textContent || '');
+
+// "Spotted something wrong?" line in Sources & Notes: shown once a link is filled in
+(() => {
+  const line = document.getElementById('feedback-line');
+  const url = line?.dataset.url?.trim();
+  if (!line || !url) return;
+  document.getElementById('feedback-link').href = url;
+  line.hidden = false;
+})();
+
+// Phones open on a bare map, so show a short intro card (title + "unofficial") first
+const INTRO_KEY = 'portishead-intro-dismissed';
+function hideMobileIntro({ remember = true } = {}) {
+  const intro = document.getElementById('mobile-intro');
+  if (!intro || intro.hidden) return;
+  intro.hidden = true;
+  document.getElementById('status-pill').classList.remove('is-behind-intro');
+  if (remember) { try { localStorage.setItem(INTRO_KEY, '1'); } catch (err) { /* storage blocked */ } }
+}
+(() => {
+  const intro = document.getElementById('mobile-intro');
+  if (!intro || !isSmallScreen.matches) return;
+  let dismissed = false;
+  try { dismissed = localStorage.getItem(INTRO_KEY) === '1'; } catch (err) { /* storage blocked */ }
+  const hash = location.hash.replace(/^#/, '');
+  if (dismissed || hash.startsWith('ride')) return;
+  intro.hidden = false;
+  document.getElementById('status-pill').classList.add('is-behind-intro');
+  document.getElementById('mobile-intro-close').addEventListener('click', () => hideMobileIntro());
+  document.getElementById('mobile-intro-key').addEventListener('click', () => { hideMobileIntro(); expandPanel(true); });
+  document.getElementById('mobile-intro-ride').addEventListener('click', () => {
+    hideMobileIntro();
+    startRide({ autoplay: true, direction: 'outbound' });
+  });
+  document.getElementById('btn-expand-panel').addEventListener('click', () => hideMobileIntro());
+})();
+
 wireRideControls();
 
 window.addEventListener('hashchange', () => {
   const key = tourFromHash();
-  if (key === 'ride') { if (!ride.active) startRide({ autoplay: false }); }
+  if (key === 'ride' || key === 'ride-from-bristol') {
+    const direction = key === 'ride' ? 'outbound' : 'inbound';
+    if (!ride.active) startRide({ autoplay: false, direction });
+    else if (direction !== ride.direction) { setRideDirection(direction, { keepPosition: false }); updateRideUi(); }
+  }
   else if (key) goToTour(key, { animate: true });
 });
 
@@ -3357,7 +3473,9 @@ map.on('style.load', async () => {
   if (!initialHashApplied && state.geojson) {
     initialHashApplied = true;
     const key = tourFromHash();
-    if (key === 'ride') startRide({ autoplay: false });
+    if (key === 'ride' || key === 'ride-from-bristol') {
+      startRide({ autoplay: false, direction: key === 'ride' ? 'outbound' : 'inbound' });
+    }
     else if (key) goToTour(key, { animate: false });
   }
 });

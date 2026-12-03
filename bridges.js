@@ -398,9 +398,10 @@ export function createBridgesLayer(items, visible) {
     data: items || [],
     visible: Boolean(visible && items && items.length),
     mesh: getBoxMesh(),
-    getPosition: (o) => o.pos,
-    getTransformMatrix: (o) => o.matrix,
-    getColor: (o) => o.color,
+    // deck.gl can probe accessors before any data exists, so guard against undefined
+    getPosition: (o) => o?.pos ?? [0, 0, 0],
+    getTransformMatrix: (o) => o?.matrix ?? null,
+    getColor: (o) => o?.color ?? [0, 0, 0, 0],
     material: { ambient: 0.52, diffuse: 0.65, shininess: 10, specularColor: [40, 40, 40] },
   });
 }
