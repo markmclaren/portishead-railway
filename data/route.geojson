@@ -5,7 +5,8 @@
   "sources": [
    "Track alignment: OpenStreetMap contributors (ODbL), retrieved 30 November 2026",
    "Pill station: North Somerset planning application 24/P/0749/DCW (2024)",
-   "Bridges and tunnels used for the 3D ride's track level: OpenStreetMap contributors (ODbL), retrieved 30 November 2026"
+   "Bridges and tunnels used for the 3D ride's track level: OpenStreetMap contributors (ODbL), retrieved 30 November 2026",
+   "Pill car park and Pill Junction: MetroWest Phase 1 Stage 2 consultation (October 2017)"
   ],
   "length_km": 17.5
  },
@@ -645,7 +646,7 @@
     "subtype": "upgraded",
     "name": "Upgraded freight line: Pill to Parson Street",
     "summary": "About 6.0 miles of existing railway, currently used by freight trains to Royal Portbury Dock, being upgraded for passenger trains.",
-    "details": "Runs through Pill Tunnel, along the Avon Gorge and under the Clifton Suspension Bridge, then past Ashton Vale to join the main line at Parson Street. A second track is being added through Pill so trains can pass each other. Signalling and communication masts are being installed along the route."
+    "details": "Runs through Pill Tunnel, along the Avon Gorge and under the Clifton Suspension Bridge, then past Ashton Vale to join the main line at Parson Street. A second track is being added through Pill, from Portbury Dock Junction to the new Pill Junction, so trains can pass each other. Signalling and communication masts are being installed along the route."
    }
   },
   {
@@ -935,7 +936,7 @@
     "subtype": "station_new",
     "name": "Pill Station (new)",
     "summary": "New station on the site of the old Pill station, closed in 1964.",
-    "details": "A single platform on the south-west side of the line, with a 110 m ramp and stairs down from a forecourt by Station Road and Sambourne Lane. The forecourt has a drop-off area and blue badge parking. The Portishead Railway Group reports a 58-space car park and cycle parking, with the car park off Monmouth Road (its exact layout isn't shown here). Detailed design approved under planning application 24/P/0749/DCW (2024)."
+    "details": "A single platform on the south-west side of the line, with a 110 m ramp and stairs down from a forecourt by Station Road and Sambourne Lane. The forecourt has a drop-off area and blue badge parking. The Portishead Railway Group reports a 58-space car park and cycle parking, with the car park off Monmouth Road on the north-east side of the line (shown approximately, from the 2017 consultation plan). Detailed design approved under planning application 24/P/0749/DCW (2024)."
    }
   },
   {
@@ -1001,9 +1002,26 @@
    "properties": {
     "category": "route_poi",
     "subtype": "junction",
-    "name": "Junction with the Royal Portbury Dock line",
-    "summary": "Approximate point where the rebuilt line meets the existing freight railway.",
-    "details": "West of here the railway is being rebuilt. East of here the existing freight line is being upgraded. Position from OpenStreetMap tagging."
+    "name": "Portbury Dock Junction",
+    "summary": "Where the rebuilt line from Portishead meets the existing freight railway from Royal Portbury Dock.",
+    "details": "From here through Pill the two run side by side as double track, joining at the new Pill Junction east of Pill Viaduct. West of here the railway is being rebuilt. Position from OpenStreetMap tagging."
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -2.6830726,
+     51.4789547
+    ]
+   },
+   "properties": {
+    "category": "route_poi",
+    "subtype": "junction",
+    "name": "Pill Junction (new)",
+    "summary": "New junction just east of Pill Viaduct, where the Portishead track and the Royal Portbury Dock freight track merge before Pill Tunnel.",
+    "details": "Through Pill the line becomes double track, so passenger and freight trains can pass. East of here, through Pill Tunnel and the Avon Gorge, it is single track. From the 2017 MetroWest Phase 1 Stage 2 consultation. Position approximate."
    }
   },
   {
@@ -1135,6 +1153,91 @@
     "name": "Step-free Ramp to Platform",
     "summary": "Ramp about 110 m long from the forecourt down to platform level, with stairs as a shorter alternative.",
     "details": "Position approximate."
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -2.689843,
+       51.4828612
+      ],
+      [
+       -2.6895801,
+       51.482761
+      ],
+      [
+       -2.6893451,
+       51.4826561
+      ],
+      [
+       -2.68911,
+       51.4825513
+      ],
+      [
+       -2.688875,
+       51.4824465
+      ],
+      [
+       -2.6886386,
+       51.4823321
+      ],
+      [
+       -2.6884131,
+       51.482217
+      ],
+      [
+       -2.6881936,
+       51.482095
+      ],
+      [
+       -2.68804,
+       51.482203
+      ],
+      [
+       -2.6882648,
+       51.4823278
+      ],
+      [
+       -2.688493,
+       51.4824444
+      ],
+      [
+       -2.6887413,
+       51.4825645
+      ],
+      [
+       -2.6889764,
+       51.4826693
+      ],
+      [
+       -2.6892114,
+       51.4827741
+      ],
+      [
+       -2.6894465,
+       51.4828789
+      ],
+      [
+       -2.6897339,
+       51.4829887
+      ],
+      [
+       -2.689843,
+       51.4828612
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "category": "pill",
+    "subtype": "car_park",
+    "name": "Pill Station Car Park (approximate)",
+    "summary": "Station car park on the north-east side of the line, between the station and the Avon Road railway bridge, reached from Monmouth Road.",
+    "details": "Drawn from the Section 3 plan in the 2017 MetroWest Phase 1 Stage 2 consultation, which showed up to 65 spaces and a possible power supply building here. The Portishead Railway Group now reports 58 spaces. Position and shape are approximate."
    }
   },
   {

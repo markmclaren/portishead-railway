@@ -165,12 +165,12 @@ const TOUR_VIEWS = {
     status: 'The whole line: Portishead to Bristol Temple Meads (about 11 miles)',
   },
   pill: {
-    center: [-2.68745, 51.48115],
-    zoom: 17.2,
+    center: [-2.6881, 51.4819],
+    zoom: 16.9,
     pitch: 0,
     bearing: 0,
     featureName: 'Pill Station (new)',
-    status: 'New Pill station: platform, ramp and forecourt by Station Road',
+    status: 'New Pill station: platform, ramp, forecourt and car park (approximate)',
   },
   trinity: {
     center: [-2.7544, 51.48305],
@@ -237,6 +237,8 @@ const LAYER_GROUPS = {
     'route-line',
     'route-tunnel',
     'route-bridge',
+    'pill-car-park-fill',
+    'pill-car-park-outline',
     'pill-forecourt-fill',
     'pill-forecourt-outline',
     'pill-platform-fill',
@@ -1088,6 +1090,25 @@ function addRouteLayers() {
     },
   });
 
+  // Pill car park: position is approximate, so a dashed outline
+  map.addLayer({
+    id: 'pill-car-park-fill',
+    type: 'fill',
+    source: 'route',
+    minzoom: 14.5,
+    filter: ['all', ['==', ['get', 'category'], 'pill'], ['==', ['get', 'subtype'], 'car_park']],
+    paint: { 'fill-color': '#9f92c6', 'fill-opacity': 0.55 },
+  });
+
+  map.addLayer({
+    id: 'pill-car-park-outline',
+    type: 'line',
+    source: 'route',
+    minzoom: 14.5,
+    filter: ['all', ['==', ['get', 'category'], 'pill'], ['==', ['get', 'subtype'], 'car_park']],
+    paint: { 'line-color': '#5b4c88', 'line-width': 1.6, 'line-dasharray': [3, 2] },
+  });
+
   map.addLayer({
     id: 'pill-forecourt-fill',
     type: 'fill',
@@ -1279,6 +1300,7 @@ const INTERACTIVE_LAYERS = [
   'route-poi-minor',
   'pill-platform-fill',
   'pill-forecourt-fill',
+  'pill-car-park-fill',
   'pill-ramp',
   'route-tunnel',
   'route-bridge',
@@ -1496,6 +1518,16 @@ function activeTerrainUrl() {
   return usingLidarBuildingMesh() ? surfaceTerrainUrl : TERRAIN_TILEJSON;
 }
 const RIDE_BASE_SECONDS = 90; // whole journey at "Normal" speed
+// Line speeds from the 2017 MetroWest Phase 1 Stage 2 consultation (p.25):
+// 75 mph on the rebuilt line from Portishead to Pill, 30 mph from Pill along the
+// Avon Gorge to Ashton Vale (kept at 30 mph to Parson Street Junction). The
+// main-line figure into Temple Meads is our own estimate, not from the plans.
+// The ride keeps its overall length; only the pace along the line changes.
+const MPH = 0.44704; // metres per second
+const LINE_SPEEDS = { rebuilt: 75 * MPH, gorge: 30 * MPH, mainLine: 50 * MPH };
+const RIDE_ACCEL = 0.5; // m/s², used for both accelerating and braking
+const RIDE_CRAWL = 3; // m/s, slowest the ride goes (stations), so it never stalls
+const SPEED_STEP = 10; // metres between speed samples
 const RIDE_CAMERAS = {
   aerial: { zoom: 15.6, pitch: 72, lookBack: 60, lookTo: 400, ahead: 140, turnRate: 2.2 },
   cab: { eyeDist: 85, zoom: 19.2, pitch: 81, lookBack: 0, lookTo: 90, ahead: 84, turnRate: 6.5 },
@@ -1534,6 +1566,8 @@ const ride = {
   hasLooked: false,
   lookHintTimer: 0,
   stops: [],
+  speeds: null, // line speed (m/s) every SPEED_STEP metres along the ride path
+  timeScale: 1, // real seconds of travel per second of ride at "Normal"
   spans: [],
   structures: [],
   overbridges: [],
@@ -1660,7 +1694,51 @@ function prepareRide() {
     ride.stops.push({ name: 'Portishead Station', d: ride.total });
   }
   ride.stops.sort((x, y) => x.d - y.d);
+  buildSpeedProfile();
   return true;
+}
+
+// Line speed at every point of the ride: the speed limit for each section, with
+// braking into and accelerating out of Portishead, Pill and Temple Meads.
+function buildSpeedProfile() {
+  const n = Math.floor(ride.total / SPEED_STEP) + 1;
+  const outbound = ride.direction !== 'inbound';
+  const fromPortishead = (d) => (outbound ? d : ride.total - d);
+  const poi = (test) => state.route.features.find((f) => f.properties.category === 'route_poi' && test(f.properties));
+  const pillF = poi((p) => p.subtype === 'station_new' && /Pill/.test(p.name));
+  const psjF = poi((p) => p.name === 'Parson Street Junction');
+  const pillD = pillF ? alongDistance(pillF.geometry.coordinates) : null;
+  const pill = pillD == null ? ride.total * 0.27 : fromPortishead(pillD);
+  const psj = psjF ? fromPortishead(alongDistance(psjF.geometry.coordinates)) : ride.total * 0.85;
+
+  const v = new Float64Array(n);
+  for (let i = 0; i < n; i++) {
+    const x = fromPortishead(Math.min(i * SPEED_STEP, ride.total));
+    v[i] = x < pill ? LINE_SPEEDS.rebuilt : x < psj ? LINE_SPEEDS.gorge : LINE_SPEEDS.mainLine;
+  }
+  // Stations the train stops at: both ends and Pill
+  v[0] = 0;
+  v[n - 1] = 0;
+  if (pillD != null) v[Math.min(n - 1, Math.round(pillD / SPEED_STEP))] = 0;
+  // Braking (backwards) and accelerating (forwards) limits
+  for (let i = n - 2; i >= 0; i--) v[i] = Math.min(v[i], Math.sqrt(v[i + 1] ** 2 + 2 * RIDE_ACCEL * SPEED_STEP));
+  for (let i = 1; i < n; i++) v[i] = Math.min(v[i], Math.sqrt(v[i - 1] ** 2 + 2 * RIDE_ACCEL * SPEED_STEP));
+  let seconds = 0;
+  for (let i = 0; i < n; i++) {
+    v[i] = Math.max(v[i], RIDE_CRAWL);
+    if (i > 0) seconds += (2 * SPEED_STEP) / (v[i] + v[i - 1]);
+  }
+  ride.speeds = v;
+  ride.timeScale = seconds / RIDE_BASE_SECONDS;
+}
+
+function lineSpeedAt(d) {
+  const v = ride.speeds;
+  if (!v) return ride.total / RIDE_BASE_SECONDS;
+  const t = Math.max(0, Math.min(v.length - 1, d / SPEED_STEP));
+  const i = Math.floor(t);
+  const j = Math.min(v.length - 1, i + 1);
+  return v[i] + (v[j] - v[i]) * (t - i);
 }
 
 // Flip the ride between Portishead → Bristol and Bristol → Portishead, keeping
@@ -2680,7 +2758,9 @@ function updateRideUi() {
   nowEl.textContent = now;
 
   const next = ride.stops.find((s) => s.d > ride.d + 250);
-  nextEl.textContent = next ? `Next: ${next.name} · ${formatKm(next.d - ride.d)}` : `${formatKm(ride.total)} from ${termini.fromShort}`;
+  const nextText = next ? `Next: ${next.name} · ${formatKm(next.d - ride.d)}` : `${formatKm(ride.total)} from ${termini.fromShort}`;
+  const mph = ride.speeds && ride.d > 0 && ride.d < ride.total - 1 ? Math.round(lineSpeedAt(ride.d) / MPH / 5) * 5 : 0;
+  nextEl.textContent = mph ? `${nextText} · ${mph} mph` : nextText;
   progress.value = String(Math.round((ride.d / ride.total) * 1000));
   progress.setAttribute('aria-valuetext', `${formatKm(ride.d)} of ${formatKm(ride.total)}`);
 
@@ -2996,7 +3076,8 @@ function rideFrame(ts) {
     moved = true;
   }
   if (ride.playing) {
-    ride.d += (ride.total / RIDE_BASE_SECONDS) * ride.speed * dt;
+    const pace = ride.speeds ? lineSpeedAt(ride.d) * ride.timeScale : ride.total / RIDE_BASE_SECONDS;
+    ride.d += pace * ride.speed * dt;
     if (ride.d >= ride.total) {
       ride.d = ride.total;
       ride.playing = false;

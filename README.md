@@ -49,7 +49,7 @@ Then open <http://localhost:8000> (requires Node.js; pass a port number such as 
 
 - `index.html`, `styles.css`, `app.js`: the page (plain HTML/CSS/JS, MapLibre GL JS from unpkg)
 - `data/portishead-layout.geojson`: the traced Portishead layout (roads, station, car parks, crossings, landscaping, local landmarks)
-- `data/route.geojson`: the line to Temple Meads (from OpenStreetMap), the 3D ride path, the bridges and tunnels the ride uses to keep the train at track level, and the Pill station platform, ramp and forecourt
+- `data/route.geojson`: the line to Temple Meads (from OpenStreetMap), the 3D ride path, the bridges and tunnels the ride uses to keep the train at track level, and the Pill station platform, ramp, forecourt and car park
 - `data/landmarks.geojson`: simple 3D models of the Clifton Suspension Bridge, Ashton Gate Stadium and Bristol Temple Meads for the ride, built by `tools/build_landmarks.py` (needs `pip install shapely`) from OpenStreetMap footprints
 - `social-preview.png`: the image shown when the link is shared
 - `run.sh`: starts a local Node HTTP server (`tools/serve.mjs`) on port 8000 with HTTP Range support for PMTiles
@@ -60,6 +60,7 @@ Then open <http://localhost:8000> (requires Node.js; pass a port number such as 
 - West of England / North Somerset Council / Network Rail / GWR "Portishead" road changes information board
 - North Somerset planning application 24/P/0474/DCW (Portishead station design, 2024)
 - North Somerset planning application 24/P/0749/DCW (Pill station, 2024)
+- MetroWest Phase 1 Stage 2 consultation (October 2017): line speeds used by the 3D ride, Pill Junction and the approximate Pill station car park
 - Track alignment from OpenStreetMap, © OpenStreetMap contributors, available under the [Open Database Licence](https://www.openstreetmap.org/copyright)
 - [Portishead Railway Group](https://portisheadrailwaygroup.org/) news and construction updates
 
