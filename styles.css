@@ -608,6 +608,33 @@ input[type="checkbox"][switch]:focus-visible {
   background: #a50d26;
 }
 
+.ride-cta-alt {
+  width: 100%;
+  margin: 6px 0 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ride-cta-alt svg {
+  flex: none;
+  color: #c8102e;
+}
+
+.ride-cta-alt:hover {
+  border-color: #c8102e;
+}
+
 .ride-cta > span {
   display: flex;
   flex-direction: column;
@@ -977,7 +1004,7 @@ input[type="checkbox"][switch]:focus-visible {
 
 @media (max-width: 760px) {
   .ride-pills {
-    bottom: 148px;
+    bottom: 168px; /* clear the two-row ride bar */
   }
 
   .ride-pills.is-outside-ride {
@@ -1002,6 +1029,32 @@ input[type="checkbox"][switch]:focus-visible {
 
   .ride-bar .ride-speed {
     flex: 1 1 0;
+    min-width: 0; /* keep the options on one row on narrow phones */
+    padding: 0 2px 0 6px;
+  }
+
+  .ride-bar {
+    gap: 6px;
+  }
+
+  .ride-bar .ride-toggle:not(.ride-reverse),
+  .ride-bar .ride-exit {
+    padding: 0 6px;
+  }
+
+  /* Reverse sits beside the progress bar so the options row keeps its room */
+  .ride-bar > * {
+    order: 2;
+  }
+
+  .ride-bar > .ride-play,
+  .ride-bar > .ride-info,
+  .ride-bar > .ride-reverse {
+    order: 1;
+  }
+
+  .ride-bar > .ride-info {
+    flex-basis: calc(100% - 110px);
   }
 }
 
@@ -1302,5 +1355,104 @@ input[type="checkbox"][switch]:focus-visible {
   .status-pill {
     bottom: 10px;
     font-size: 0.72rem;
+  }
+}
+
+/* First-visit intro card on phones */
+.mobile-intro {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 44px;
+  z-index: 16;
+  padding: 12px 40px 12px 14px;
+  border-radius: 14px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  box-shadow: var(--shadow-elevated);
+  color: var(--text-primary);
+}
+
+.mobile-intro[hidden] {
+  display: none;
+}
+
+.mobile-intro-title {
+  margin: 0 0 4px;
+  font-weight: 700;
+  font-size: 0.95rem;
+  line-height: 1.25;
+}
+
+.mobile-intro-text {
+  margin: 0 0 10px;
+  font-size: 0.8rem;
+  line-height: 1.4;
+  color: var(--text-secondary);
+}
+
+.mobile-intro-text strong {
+  color: var(--text-primary);
+}
+
+.mobile-intro-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.mobile-intro-btn {
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.mobile-intro-btn-primary {
+  background: #c8102e;
+  border-color: #c8102e;
+  color: #ffffff;
+}
+
+.mobile-intro-close {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.status-pill.is-behind-intro {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  /* Let the status text wrap, and keep clear of the scale bar and the (i) credits button */
+  .status-pill {
+    left: 10px;
+    right: 52px;
+    transform: none;
+    max-width: none;
+    white-space: normal;
+    border-radius: 14px;
+    line-height: 1.35;
+  }
+
+  /* Keep popups inside narrow screens */
+  .maplibregl-popup {
+    max-width: min(320px, calc(100vw - 24px)) !important;
   }
 }
