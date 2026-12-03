@@ -123,8 +123,8 @@ function lumpyCrown(seed, rings = 16, segments = 24) {
     const up = (nz + 1) / 2;
     const height = (positions[i + 2] + 1) / 2;
     const crevice = 0.64 + 0.36 * Math.min(1, bulge[i / 3] / 0.1);
-    const k = (0.52 + 0.3 * height + 0.32 * up) * crevice;
-    colors.push(k * (0.6 + 0.6 * up * up), k * (0.92 + 0.12 * up), k * (1.0 - 0.3 * up));
+    const k = (0.52 + 0.24 * height + 0.24 * up) * crevice;
+    colors.push(k * (0.68 + 0.36 * up * up), k * (0.94 + 0.08 * up), k * (1.0 - 0.22 * up));
   }
   return {
     attributes: {
@@ -322,11 +322,11 @@ function prepare(raw, exaggeration, trackPath) {
       yaw,
     });
 
-    // Colour: the drawings' bright lime greens, with a little variety; conifers
+    // Colour: a softened version of the drawings' lime greens, with a little variety; conifers
     // a deeper green so they still stand apart
     const t = rand(i, 13);
     const shade = 0.92 + rand(i, 29) * 0.16;
-    const base = conifer ? [58, 122, 54] : [104 + t * 30, 196 + t * 20, 46 + t * 18];
+    const base = conifer ? [52, 104, 52] : [84 + t * 24, 146 + t * 18, 56 + t * 14];
     const color = base.map((c) => Math.round(Math.min(255, c * shade)));
 
     if (conifer) {
@@ -382,9 +382,9 @@ function buildLayers(d, visible) {
     getPosition: (o) => o.pos,
     getOrientation: (o) => [0, o.yaw, 0],
     getScale: (o) => o.scale,
-    // Plenty of ambient light keeps the colours bright like the drawings; the
+    // Generous ambient light keeps the colours clean like the drawings; the
     // crown meshes carry their own top-to-bottom shading
-    material: { ambient: 0.62, diffuse: 0.5, shininess: 6, specularColor: [24, 30, 18] },
+    material: { ambient: 0.56, diffuse: 0.5, shininess: 6, specularColor: [20, 26, 16] },
   };
   const crowns = crownMeshes.map((mesh, k) => new SimpleMeshLayer({
     ...common,
