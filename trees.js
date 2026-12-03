@@ -6,36 +6,79 @@
 // (position, ground height, height, crown radius, conifer or broadleaf) and the
 // terrain is built without them (build_dsm_pmtiles.py --trees-as-objects).
 //
+// The look follows the illustrated trees in the 2017 MetroWest consultation
+// drawings: bright lime, cauliflower-shaped crowns that are sunlit on top and
+// a deeper green underneath, on a slim grey-brown trunk. The shading is baked
+// into each crown mesh as vertex colours, so it reads well whatever the light.
+//
 // Needs deck.gl's standalone bundle loaded as a global (`deck`).
 
-const TRUNK_COLOR = [92, 74, 58];
+const TRUNK_COLOR = [112, 96, 80];
+const CROWN_VARIANTS = 3; // differently lumped crown meshes, so neighbours don't match
 const DRAW_RADIUS = 2500; // metres around the view centre; fog hides what's beyond
 const RECULL_DISTANCE = 300; // metres the view moves before the set is refreshed
 const TRUNK_CLEARANCE = 11.5; // metres from open-air track centreline kept free of trunks
-const CROWN_CLEARANCE = 10.0; // metres from open-air track centreline kept free of overhanging crowns/lobes
+const CROWN_CLEARANCE = 10.0; // metres from open-air track centreline kept free of overhanging crowns
 const KX = 111320 * Math.cos((51.46 * Math.PI) / 180);
 const KY = 110540;
 
 // ------------------------------------------------------------ meshes ----
 // Unit shapes; each tree scales them in metres.
 
-function sphere(rings = 8, segments = 12) {
+// Deterministic 0..1 random for building meshes
+function seeded(seed) {
+  let x = seed >>> 0 || 1;
+  return () => {
+    x ^= x << 13;
+    x ^= x >>> 17;
+    x ^= x << 5;
+    return (x >>> 0) / 4294967296;
+  };
+}
+
+// A cauliflower crown: a sphere pushed out into a cluster of rounded lumps,
+// fitting inside the unit sphere, with sunlit tops and shaded undersides and
+// crevices baked in as vertex colours (multiplied by each tree's colour).
+function lumpyCrown(seed, rings = 16, segments = 24) {
+  const rnd = seeded(seed * 7919 + 17);
+  // Many small leafy puffs all over, fewer underneath, like the drawings
+  const lumps = [];
+  for (let k = 0; k < 24; k++) {
+    const z = Math.min(1, -0.55 + Math.sqrt(rnd()) * 1.6);
+    const t = rnd() * Math.PI * 2;
+    const rr = Math.sqrt(Math.max(0, 1 - z * z));
+    const size = 0.28 + rnd() * 0.12; // angular radius, radians
+    lumps.push({ v: [rr * Math.cos(t), rr * Math.sin(t), z], cos: Math.cos(size), w: 0.12 + rnd() * 0.08 });
+  }
   const positions = [];
-  const normals = [];
-  const indices = [];
+  const bulge = [];
   for (let r = 0; r <= rings; r++) {
-    const v = r / rings;
-    const phi = v * Math.PI;
+    const phi = (r / rings) * Math.PI;
     for (let s = 0; s <= segments; s++) {
       const theta = (s / segments) * Math.PI * 2;
-      const x = Math.sin(phi) * Math.cos(theta);
-      const y = Math.sin(phi) * Math.sin(theta);
-      const z = Math.cos(phi);
-      positions.push(x, y, z);
-      normals.push(x, y, z);
+      const d = [Math.sin(phi) * Math.cos(theta), Math.sin(phi) * Math.sin(theta), Math.cos(phi)];
+      let b = 0;
+      for (const l of lumps) {
+        const dot = d[0] * l.v[0] + d[1] * l.v[1] + d[2] * l.v[2];
+        const near = Math.max(0, (dot - l.cos) / (1 - l.cos)); // 0 at the puff's edge, 1 at its centre
+        b = Math.max(b, l.w * Math.sqrt(near));
+      }
+      // Flatter underneath, as the drawings show
+      const rad = 0.84 + b;
+      const flat = d[2] < 0 ? 1 + d[2] * 0.2 : 1;
+      positions.push(d[0] * rad, d[1] * rad, d[2] * rad * flat);
+      bulge.push(b);
     }
   }
+  // Fit inside the unit sphere so each tree's radius stays true to the LiDAR
+  let max = 0;
+  for (let i = 0; i < positions.length; i += 3) {
+    max = Math.max(max, Math.hypot(positions[i], positions[i + 1], positions[i + 2]));
+  }
+  for (let i = 0; i < positions.length; i++) positions[i] /= max;
+
   const row = segments + 1;
+  const indices = [];
   for (let r = 0; r < rings; r++) {
     for (let s = 0; s < segments; s++) {
       const a = r * row + s;
@@ -43,7 +86,50 @@ function sphere(rings = 8, segments = 12) {
       indices.push(a, b, a + 1, b, b + 1, a + 1);
     }
   }
-  return mesh(positions, normals, indices);
+  // Smooth normals from the faces, so the lumps catch the light
+  const normals = new Float32Array(positions.length);
+  for (let i = 0; i < indices.length; i += 3) {
+    const [a, b, c] = [indices[i] * 3, indices[i + 1] * 3, indices[i + 2] * 3];
+    const ux = positions[b] - positions[a];
+    const uy = positions[b + 1] - positions[a + 1];
+    const uz = positions[b + 2] - positions[a + 2];
+    const vx = positions[c] - positions[a];
+    const vy = positions[c + 1] - positions[a + 1];
+    const vz = positions[c + 2] - positions[a + 2];
+    const n = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx];
+    for (const v of [a, b, c]) {
+      normals[v] += n[0];
+      normals[v + 1] += n[1];
+      normals[v + 2] += n[2];
+    }
+  }
+  const colors = [];
+  for (let i = 0; i < positions.length; i += 3) {
+    const len = Math.hypot(normals[i], normals[i + 1], normals[i + 2]) || 1;
+    // Face the poles' degenerate normals outwards
+    const nz = len > 1e-6 ? normals[i + 2] / len : Math.sign(positions[i + 2]);
+    if (len > 1e-6) {
+      normals[i] /= len;
+      normals[i + 1] /= len;
+      normals[i + 2] /= len;
+    } else {
+      normals[i + 2] = Math.sign(positions[i + 2]) || 1;
+    }
+    // Sunlit (warmer, yellower) on top, deeper green underneath, darker where puffs meet
+    const up = (nz + 1) / 2;
+    const height = (positions[i + 2] + 1) / 2;
+    const crevice = 0.64 + 0.36 * Math.min(1, bulge[i / 3] / 0.1);
+    const k = (0.52 + 0.3 * height + 0.32 * up) * crevice;
+    colors.push(k * (0.6 + 0.6 * up * up), k * (0.92 + 0.12 * up), k * (1.0 - 0.3 * up));
+  }
+  return {
+    attributes: {
+      positions: { value: new Float32Array(positions), size: 3 },
+      normals: { value: normals, size: 3 },
+      colors: { value: new Float32Array(colors), size: 3 },
+    },
+    indices: { value: new Uint16Array(indices), size: 1 },
+  };
 }
 
 // Cone/cylinder from z=0 (radius r0) to z=1 (radius r1)
@@ -145,7 +231,6 @@ function prepare(raw, exaggeration, trackPath) {
   const trunks = [];
   const broadleaf = [];
   const conifers = [];
-  const lobes = [];
   const distToTrack = buildTrackMatcher(trackPath);
 
   for (let i = 0; i < n; i++) {
@@ -177,66 +262,41 @@ function prepare(raw, exaggeration, trackPath) {
       crownBase = h * 0.15;
       crownHeight = h - crownBase;
     } else {
-      // Broadleaf: crown about 70% of the height, never taller than it is wide x1.6
-      crownHeight = Math.min(h * 0.7, r * 1.6 * 2);
+      // Broadleaf: a rounded crown on a clear stem, as in the drawings — at most
+      // 65% of the height, and never much taller than it is wide
+      crownHeight = Math.min(h * 0.65, r * 2.3);
       crownBase = h - crownHeight;
     }
-    const trunkR = Math.max(0.15, Math.min(0.8, h * 0.025));
+    const trunkR = Math.max(0.14, Math.min(0.6, h * 0.02));
     trunks.push({
       pos,
-      scale: [trunkR, trunkR, (crownBase + crownHeight * 0.3) * ex],
+      scale: [trunkR, trunkR, (crownBase + crownHeight * 0.35) * ex],
       yaw,
     });
 
-    // Colour: broadleaf mid greens, conifers darker and bluer, with variety
+    // Colour: the drawings' bright lime greens, with a little variety; conifers
+    // a deeper green so they still stand apart
     const t = rand(i, 13);
-    const shade = 0.85 + rand(i, 29) * 0.3;
-    const base = conifer ? [46, 82, 52] : [70 + t * 30, 110 + t * 25, 50 + t * 15];
+    const shade = 0.92 + rand(i, 29) * 0.16;
+    const base = conifer ? [58, 122, 54] : [104 + t * 30, 196 + t * 20, 46 + t * 18];
     const color = base.map((c) => Math.round(Math.min(255, c * shade)));
 
-    // Slightly squashed, irregular crowns read better than perfect spheres
-    const squash = 0.9 + rand(i, 41) * 0.2;
-    if (!conifer) {
-      // Two or three smaller lobes around the main crown, so it isn't a lollipop
-      const count = r > 2 ? 2 + (rand(i, 53) > 0.5 ? 1 : 0) : 0;
-      const mid = (crownBase + crownHeight / 2) * ex;
-      for (let k = 0; k < count; k++) {
-        const ang = (rand(i, 61 + k) + k / count) * Math.PI * 2;
-        const off = r * (0.35 + rand(i, 71 + k) * 0.2);
-        const size = 0.55 + rand(i, 81 + k) * 0.2;
-        const ox = Math.cos(ang) * off;
-        const oy = Math.sin(ang) * off;
-        // Skip track-facing lobes that would overhang into the cab clearance envelope
-        if (dTrack < 30 && distToTrack(px + ox, py + oy) - r * size < CROWN_CLEARANCE) continue;
-        const dz = (rand(i, 91 + k) - 0.45) * crownHeight * 0.45 * ex;
-        const tint = 0.9 + rand(i, 101 + k) * 0.2;
-        lobes.push({
-          pos,
-          yaw,
-          color: color.map((c) => Math.round(Math.min(255, c * tint))),
-          translation: [ox, oy, mid + dz],
-          scale: [r * size, r * size, (crownHeight / 2) * size * ex],
-        });
-      }
-    }
     if (conifer) {
       conifers.push({ pos, conifer, color, yaw, translation: [0, 0, crownBase * ex], scale: [r, r, crownHeight * ex] });
     } else {
+      const squash = 0.92 + rand(i, 41) * 0.16;
       broadleaf.push({
         pos,
         conifer,
         color,
         yaw,
+        variant: Math.floor(rand(i, 53) * CROWN_VARIANTS),
         translation: [0, 0, (crownBase + crownHeight / 2) * ex],
         scale: [r * squash, r * (2 - squash), (crownHeight / 2) * ex],
       });
     }
   }
-  return {
-    trunks,
-    broadleaf: broadleaf.concat(lobes),
-    conifers,
-  };
+  return { trunks, broadleaf, conifers };
 }
 
 // ------------------------------------------------------------ layers ----
@@ -263,6 +323,10 @@ function metresBetween(a, b) {
   return Math.hypot((a.lng - b.lng) * kx, (a.lat - b.lat) * 110540);
 }
 
+const crownMeshes = Array.from({ length: CROWN_VARIANTS }, (_, k) => lumpyCrown(k + 1));
+const trunkMesh = frustum(1, 0.6, 6, false);
+const coniferMesh = frustum(1, 0, 10, true);
+
 function buildLayers(d, visible) {
   const { SimpleMeshLayer } = deck;
   const common = {
@@ -270,29 +334,32 @@ function buildLayers(d, visible) {
     getPosition: (o) => o.pos,
     getOrientation: (o) => [0, o.yaw, 0],
     getScale: (o) => o.scale,
-    material: { ambient: 0.45, diffuse: 0.65, shininess: 8, specularColor: [30, 40, 30] },
+    // Plenty of ambient light keeps the colours bright like the drawings; the
+    // crown meshes carry their own top-to-bottom shading
+    material: { ambient: 0.62, diffuse: 0.5, shininess: 6, specularColor: [24, 30, 18] },
   };
+  const crowns = crownMeshes.map((mesh, k) => new SimpleMeshLayer({
+    ...common,
+    id: `trees-broadleaf-${k}`,
+    data: d.broadleaf.filter((o) => o.variant === k),
+    mesh,
+    getColor: (o) => o.color,
+    getTranslation: (o) => o.translation,
+  }));
   return [
     new SimpleMeshLayer({
       ...common,
       id: 'trees-trunks',
       data: d.trunks,
-      mesh: frustum(1, 0.7, 6, false),
+      mesh: trunkMesh,
       getColor: TRUNK_COLOR,
     }),
-    new SimpleMeshLayer({
-      ...common,
-      id: 'trees-broadleaf',
-      data: d.broadleaf,
-      mesh: sphere(),
-      getColor: (o) => o.color,
-      getTranslation: (o) => o.translation,
-    }),
+    ...crowns,
     new SimpleMeshLayer({
       ...common,
       id: 'trees-conifers',
       data: d.conifers,
-      mesh: frustum(1, 0, 10, true),
+      mesh: coniferMesh,
       getColor: (o) => o.color,
       getTranslation: (o) => o.translation,
     }),
