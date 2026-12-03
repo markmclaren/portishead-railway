@@ -1,0 +1,39 @@
+name: Departures board
+
+# Regenerates departures.svg (the parody countdown board in the README) once a day.
+on:
+  schedule:
+    - cron: '7 0 * * *' # 00:07 UTC daily
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: departures-board
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Generate board
+        run: node tools/departures-board.mjs
+
+      - name: Commit if changed
+        run: |
+          if git diff --quiet -- departures.svg; then
+            echo "Board unchanged"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add departures.svg
+          git commit -m "Update departures board countdown"
+          git push

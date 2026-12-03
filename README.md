@@ -1,5 +1,7 @@
 # Portishead Line: New Stations & Road Layout (unofficial map)
 
+[![Parody departure board: Portishead to Bristol Temple Meads, counting down to 2028](departures.svg)](https://markmclaren.github.io/portishead-railway/)
+
 An interactive map of the reopening Portishead railway: the route to Bristol Temple Meads, the new stations at Portishead and Pill, and the road changes around the Harbour Road / Quays Avenue roundabout. You can compare today's roads with the new layout, switch layers on and off, jump to the main changes, and ride the line in 3D.
 
 **Unofficial.** Made by a local resident from published plans and information boards. It is not produced or endorsed by Network Rail, GWR, North Somerset Council or the West of England Mayoral Combined Authority. Positions are approximate.
@@ -28,6 +30,12 @@ Update the `og:url` and `og:image` lines near the top of `index.html`. Facebook 
 ## Feedback link
 
 The "Spotted something wrong?" line in Sources & Notes stays hidden until you paste the Facebook post's link into `data-url` on `<p id="feedback-line">` in `index.html`.
+
+## Departures board
+
+`departures.svg` is a tongue-in-cheek dot-matrix departure board counting down to the first train. GitHub won't run scripts inside a README image, so a scheduled GitHub Action (`.github/workflows/departures-board.yml`) runs `node tools/departures-board.mjs` once a day and commits the updated SVG. To refresh it by hand, run the same command, or use **Actions → Departures board → Run workflow**.
+
+There's no official opening date yet, only 2028, so the board counts down to the start of 2028. When a date is announced, set `FIRST_TRAIN` at the top of `tools/departures-board.mjs` (e.g. `'2028-05-17'`) and it switches to "First train in N days" with the date on the board.
 
 ## Running locally
 
