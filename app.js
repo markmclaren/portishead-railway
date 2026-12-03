@@ -3033,6 +3033,11 @@ function setBasemapStyle(styleKey, { userInitiated = false } = {}) {
     b.classList.toggle('is-active', active);
     b.setAttribute('aria-pressed', String(active));
   });
+  // Drop terrain *before* swapping styles. Once setStyle starts, setTerrain(null) is
+  // refused ("style not done loading"), leaving terrain attached to a style whose
+  // shaders are gone; the next camera move then throws inside MapLibre's render
+  // queue and the map stops drawing for good. style.load re-adds terrain when needed.
+  if (map.getTerrain()) disableTerrain();
   // Disable style diffing so MapLibre cleanly resets and reliably fires `style.load`
   ride.styleSwitching = true;
   map.setStyle(OPENFREEMAP_STYLES[styleKey], { diff: false });
