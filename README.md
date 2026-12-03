@@ -118,7 +118,10 @@ How it's built:
 
 A terrain can't show a crown with air and a trunk under it, so trees are drawn
 as separate 3D models instead (`trees.js`, deck.gl instanced meshes): a trunk
-plus a lobed crown for broadleaf trees, a cone for conifers.
+plus a lumpy, cauliflower-shaped crown for broadleaf trees, a cone for conifers.
+The style follows the illustrated trees in the 2017 MetroWest consultation
+drawings: bright lime crowns, sunlit on top and deeper green underneath (baked
+into the crown meshes as vertex colours), on a slim trunk.
 
 1. `python3 tools/build_trees.py --dsm path/to/first-return --last path/to/last-return --dtm path/to/dtm --out data/trees.json`
    finds each tree (crown peaks in the canopy height, crowns grown outwards
