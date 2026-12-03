@@ -1456,3 +1456,79 @@ input[type="checkbox"][switch]:focus-visible {
     max-width: min(320px, calc(100vw - 24px)) !important;
   }
 }
+
+/* Cab speedometer during the 3D ride: a nod to British Rail DMU cab gauges
+   (black face, white numerals, Rail Blue bezel). Rail Alphabet itself isn't
+   freely licensed, so this uses the closest common system sans-serifs. */
+.ride-speedo {
+  position: absolute;
+  right: 16px;
+  bottom: 84px; /* clear the map credits and scale bar */
+  width: 136px;
+  height: 136px;
+  z-index: 5;
+  pointer-events: none;
+  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.35));
+}
+
+.ride-speedo[hidden] {
+  display: none;
+}
+
+.ride-speedo svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  font-family: "Helvetica Neue", Helvetica, Arial, "Liberation Sans", sans-serif;
+}
+
+.speedo-bezel { fill: #1d3f6e; } /* BR Rail Blue */
+.speedo-bezel-inner { fill: #9aa3ad; }
+.speedo-face { fill: #101114; }
+.speedo-ticks line { stroke: #f4f4f0; stroke-linecap: butt; }
+
+.speedo-num {
+  fill: #f4f4f0;
+  font-size: 9.5px;
+  font-weight: 700;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+.speedo-unit {
+  fill: #f4f4f0;
+  font-size: 8.5px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-anchor: middle;
+}
+
+.speedo-limit-text {
+  fill: #f5b800;
+  font-size: 6.4px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-anchor: middle;
+}
+
+.speedo-limit path { fill: #f5b800; stroke: #101114; stroke-width: 0.6; }
+.speedo-needle path { fill: #f4f4f0; }
+.speedo-hub { fill: #2a2d33; stroke: #f4f4f0; stroke-width: 0.8; }
+.speedo-hub-cap { fill: #c8102e; }
+
+/* On mid-width screens the centred ride bar reaches the corner: lift the gauge above it */
+@media (max-width: 1080px) {
+  .ride-speedo {
+    bottom: 100px;
+  }
+}
+
+@media (max-width: 760px) {
+  .ride-speedo {
+    width: 96px;
+    height: 96px;
+    right: 10px;
+    bottom: auto;
+    top: 112px; /* below the zoom and compass buttons */
+  }
+}
