@@ -14,6 +14,10 @@
 // Needs deck.gl's standalone bundle loaded as a global (`deck`).
 
 const TRUNK_COLOR = [112, 96, 80];
+const WOODLAND_RADIUS = 15; // metres searched for neighbouring trees
+const WOODLAND_MIN = 2; // up to this many neighbours: a lone or street tree
+const WOODLAND_FULL = 7; // this many or more: full woodland
+const WOODLAND_GROWTH = 0.2; // extra crown width in full woodland
 const CROWN_VARIANTS = 3; // differently lumped crown meshes, so neighbours don't match
 const DRAW_RADIUS = 2500; // metres around the view centre; fog hides what's beyond
 const RECULL_DISTANCE = 300; // metres the view moves before the set is refreshed
@@ -226,12 +230,52 @@ function buildTrackMatcher(segments) {
   };
 }
 
+// How wooded each tree's surroundings are, 0 (on its own) to 1 (in woodland),
+// from how many other trees stand within WOODLAND_RADIUS metres
+function woodlandFactors(raw) {
+  const n = raw.count;
+  const cell = WOODLAND_RADIUS;
+  const grid = new Map();
+  const xs = new Float64Array(n);
+  const ys = new Float64Array(n);
+  for (let i = 0; i < n; i++) {
+    xs[i] = raw.lon[i] * KX;
+    ys[i] = raw.lat[i] * KY;
+    const key = Math.floor(xs[i] / cell) * 1e6 + Math.floor(ys[i] / cell);
+    let list = grid.get(key);
+    if (!list) grid.set(key, (list = []));
+    list.push(i);
+  }
+  const out = new Float32Array(n);
+  const r2 = WOODLAND_RADIUS * WOODLAND_RADIUS;
+  for (let i = 0; i < n; i++) {
+    const cx = Math.floor(xs[i] / cell);
+    const cy = Math.floor(ys[i] / cell);
+    let count = 0;
+    for (let gx = cx - 1; gx <= cx + 1; gx++) {
+      for (let gy = cy - 1; gy <= cy + 1; gy++) {
+        const list = grid.get(gx * 1e6 + gy);
+        if (!list) continue;
+        for (const j of list) {
+          if (j === i) continue;
+          const dx = xs[j] - xs[i];
+          const dy = ys[j] - ys[i];
+          if (dx * dx + dy * dy < r2) count++;
+        }
+      }
+    }
+    out[i] = Math.max(0, Math.min(1, (count - WOODLAND_MIN) / (WOODLAND_FULL - WOODLAND_MIN)));
+  }
+  return out;
+}
+
 function prepare(raw, exaggeration, trackPath) {
   const n = raw.count;
   const trunks = [];
   const broadleaf = [];
   const conifers = [];
   const distToTrack = buildTrackMatcher(trackPath);
+  const woodland = woodlandFactors(raw);
 
   for (let i = 0; i < n; i++) {
     const lon = raw.lon[i];
@@ -244,7 +288,10 @@ function prepare(raw, exaggeration, trackPath) {
     if (dTrack < TRUNK_CLEARANCE) continue;
 
     const h = Math.min(raw.height[i], 40);
-    let r = Math.max(0.8, Math.min(raw.radius[i], 12));
+    // In woodland, fuller crowns so the canopy closes up instead of showing
+    // a forest of separate lollipops; lone and street trees keep the drawn look
+    const wood = woodland[i];
+    let r = Math.max(0.8, Math.min(raw.radius[i] * (1 + WOODLAND_GROWTH * wood), 13));
     // Prune lineside crowns so branches don't overhang into the Cab camera windscreen
     if (dTrack < 30) {
       const maxR = Math.max(1.0, (dTrack - CROWN_CLEARANCE) / 1.12);
@@ -263,8 +310,9 @@ function prepare(raw, exaggeration, trackPath) {
       crownHeight = h - crownBase;
     } else {
       // Broadleaf: a rounded crown on a clear stem, as in the drawings — at most
-      // 65% of the height, and never much taller than it is wide
-      crownHeight = Math.min(h * 0.65, r * 2.3);
+      // 65% of the height and never much taller than it is wide. Woodland trees
+      // get deeper crowns (up to 80%), so less bare trunk shows under the canopy
+      crownHeight = Math.min(h * (0.65 + 0.15 * wood), r * (2.3 + 0.7 * wood));
       crownBase = h - crownHeight;
     }
     const trunkR = Math.max(0.14, Math.min(0.6, h * 0.02));
