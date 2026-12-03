@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 300" width="760" height="300" role="img" aria-labelledby="t d">
+  <title id="t">Portishead departures (parody): 394 days to 2028</title>
+  <desc id="d">An unofficial, tongue-in-cheek dot-matrix departure board. First train to Bristol Temple Meads expected 2028; earlier promised dates of 2020 and December 2024 shown as delayed. Updated 3 Dec 2026.</desc>
+  <defs>
+    <!-- Lit LEDs: text is filled with a grid of amber dots -->
+    <pattern id="lit" width="2.6" height="2.6" patternUnits="userSpaceOnUse">
+      <rect width="2.6" height="2.6" fill="#1a0e00"/>
+      <circle cx="1.3" cy="1.3" r="1.05" fill="#ffb000"/>
+    </pattern>
+    <pattern id="litDim" width="2.6" height="2.6" patternUnits="userSpaceOnUse">
+      <rect width="2.6" height="2.6" fill="#140a00"/>
+      <circle cx="1.3" cy="1.3" r="1.0" fill="#c27a00"/>
+    </pattern>
+    <!-- Unlit LEDs across the whole display -->
+    <pattern id="unlit" width="2.6" height="2.6" patternUnits="userSpaceOnUse">
+      <circle cx="1.3" cy="1.3" r="0.8" fill="#1d1408"/>
+    </pattern>
+    <filter id="glow" x="-5%" y="-30%" width="110%" height="160%">
+      <feGaussianBlur stdDeviation="1.6" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <clipPath id="tickerClip"><rect x="88" y="112" width="642" height="30"/></clipPath>
+    <linearGradient id="bezel" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3a3d42"/><stop offset="1" stop-color="#16181b"/>
+    </linearGradient>
+  </defs>
+  <style>
+    .led, .big, .small { font-family: 'DejaVu Sans Mono', Menlo, Consolas, 'Courier New', monospace; font-weight: 700; fill: url(#lit); filter: url(#glow); }
+    .led { font-size: 21px; }
+    .big { font-size: 24px; letter-spacing: 1px; }
+    .small { font-size: 17px; fill: url(#litDim); }
+    .label { font-family: Arial, Helvetica, sans-serif; font-size: 11px; fill: #9aa0a6; letter-spacing: 0.5px; }
+    .blink { animation: blink 1.6s steps(1, end) infinite; }
+    @keyframes blink { 50% { opacity: 0.15; } }
+    .ticker { animation: scroll 42s linear infinite; }
+    @keyframes scroll { from { transform: translateX(634px); } to { transform: translateX(-1703px); } }
+    @media (prefers-reduced-motion: reduce) { .blink, .ticker { animation: none; } }
+  </style>
+
+  <!-- Casing -->
+  <rect x="0" y="0" width="760" height="300" rx="14" fill="url(#bezel)"/>
+  <rect x="12" y="12" width="736" height="252" rx="6" fill="#0b0703"/>
+  <rect x="12" y="12" width="736" height="252" rx="6" fill="url(#unlit)"/>
+
+  <!-- Station header -->
+  <text x="34" y="48" class="small">PORTISHEAD</text>
+  <text x="726" y="48" class="small" text-anchor="end">DEPARTURES</text>
+  <line x1="28" y1="60" x2="732" y2="60" stroke="#3a2500" stroke-width="1.5"/>
+
+  
+    <text x="34" y="96" class="led">1st</text>
+    <text x="92" y="96" class="led">TBC</text>
+    <text x="222" y="96" class="led">Bristol Temple Meads</text>
+    <text x="556" y="96" class="led" text-anchor="middle">1</text>
+    <text x="726" y="96" class="led" text-anchor="end">Exp 2028</text>
+
+  <!-- Calling points ticker -->
+  <g clip-path="url(#tickerClip)">
+    <text x="92" y="134" class="small ticker">Calling at: Pill, Parson Street, Bedminster and Bristol Temple Meads.   This train is formed of 3 coaches.   Last passenger train: 1964.   Please mind the 64-year gap.</text>
+  </g>
+
+  
+    <text x="34" y="176" class="led">2nd</text>
+    <text x="92" y="176" class="led">Dec 2024</text>
+    <text x="222" y="176" class="led">Bristol Temple Meads</text>
+    <text x="556" y="176" class="led" text-anchor="middle">1</text>
+    <text x="726" y="176" class="led blink" text-anchor="end">Delayed</text>
+  
+    <text x="34" y="212" class="led">3rd</text>
+    <text x="92" y="212" class="led">2020</text>
+    <text x="222" y="212" class="led">Bristol Temple Meads</text>
+    <text x="556" y="212" class="led" text-anchor="middle">1</text>
+    <text x="726" y="212" class="led blink" text-anchor="end">Delayed</text>
+
+  <!-- Countdown in the clock spot -->
+  <text x="380" y="252" class="big" text-anchor="middle">394 DAYS TO 2028</text>
+
+  <!-- Plate -->
+  <text x="22" y="286" class="label">UNOFFICIAL · NOT A REAL TIMETABLE</text>
+  <text x="738" y="286" class="label" text-anchor="end">UPDATED 3 DEC 2026</text>
+</svg>
