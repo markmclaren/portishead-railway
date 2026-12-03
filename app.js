@@ -1567,6 +1567,8 @@ const ride = {
   lookHintTimer: 0,
   stops: [],
   speeds: null, // line speed (m/s) every SPEED_STEP metres along the ride path
+  limits: null, // section speed limit (m/s) every SPEED_STEP metres
+  speedoMph: 0, // speed the speedometer needle is showing
   timeScale: 1, // real seconds of travel per second of ride at "Normal"
   spans: [],
   structures: [],
@@ -1716,6 +1718,7 @@ function buildSpeedProfile() {
     const x = fromPortishead(Math.min(i * SPEED_STEP, ride.total));
     v[i] = x < pill ? LINE_SPEEDS.rebuilt : x < psj ? LINE_SPEEDS.gorge : LINE_SPEEDS.mainLine;
   }
+  ride.limits = Float64Array.from(v); // section speed limits, before braking for stations
   // Stations the train stops at: both ends and Pill
   v[0] = 0;
   v[n - 1] = 0;
@@ -1730,6 +1733,73 @@ function buildSpeedProfile() {
   }
   ride.speeds = v;
   ride.timeScale = seconds / RIDE_BASE_SECONDS;
+}
+
+// ---------------------------------------------------------------------------
+// Cab speedometer, in the style of a British Rail DMU cab gauge: black face,
+// white Rail-Alphabet-like numerals, 0–100 mph over a 270° sweep, set in a
+// Rail Blue bezel. An amber marker on the rim shows the current line speed.
+// ---------------------------------------------------------------------------
+const SPEEDO_MAX = 100;
+const SPEEDO_SWEEP = 270;
+const speedoAngle = (mph) => -SPEEDO_SWEEP / 2 + (Math.max(0, Math.min(SPEEDO_MAX, mph)) / SPEEDO_MAX) * SPEEDO_SWEEP;
+
+function buildSpeedo() {
+  const svg = document.getElementById('ride-speedo-svg');
+  if (!svg || svg.dataset.built) return;
+  const NS = 'http://www.w3.org/2000/svg';
+  const el = (tag, attrs, parent = svg) => {
+    const e = document.createElementNS(NS, tag);
+    for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+    parent.appendChild(e);
+    return e;
+  };
+  const polar = (deg, r) => {
+    const a = ((deg - 90) * Math.PI) / 180;
+    return [60 + r * Math.cos(a), 60 + r * Math.sin(a)];
+  };
+  const ticks = document.createElementNS(NS, 'g');
+  ticks.setAttribute('class', 'speedo-ticks');
+  svg.insertBefore(ticks, svg.querySelector('.speedo-unit')); // on the face, under the needle
+  for (let mph = 0; mph <= SPEEDO_MAX; mph += 5) {
+    const major = mph % 10 === 0;
+    const a = speedoAngle(mph);
+    const [x1, y1] = polar(a, 49.5);
+    const [x2, y2] = polar(a, major ? 42.5 : 45.5);
+    el('line', { x1, y1, x2, y2, 'stroke-width': major ? 2 : 1 }, ticks);
+    if (major) {
+      const [tx, ty] = polar(a, 34.5);
+      const t = el('text', { x: tx, y: ty, class: 'speedo-num' }, ticks);
+      t.textContent = String(mph);
+    }
+  }
+  svg.dataset.built = '1';
+}
+
+function updateSpeedo(dt) {
+  const box = document.getElementById('ride-speedo');
+  if (!box || box.hidden) return;
+  const moving = ride.playing && ride.speeds && ride.d < ride.total;
+  const target = moving ? lineSpeedAt(ride.d) / MPH : 0;
+  // A little needle lag, like a real gauge (instant with reduced motion)
+  const k = reducedMotion.matches || !dt ? 1 : Math.min(1, dt * 3.5);
+  ride.speedoMph += (target - ride.speedoMph) * k;
+  if (Math.abs(target - ride.speedoMph) < 0.05) ride.speedoMph = target;
+  const needle = document.getElementById('speedo-needle');
+  needle.setAttribute('transform', `rotate(${speedoAngle(ride.speedoMph).toFixed(2)} 60 60)`);
+
+  const limitMph = ride.limits ? Math.round(ride.limits[Math.max(0, Math.min(ride.limits.length - 1, Math.round(ride.d / SPEED_STEP)))] / MPH) : 0;
+  const marker = document.getElementById('speedo-limit');
+  marker.setAttribute('transform', `rotate(${speedoAngle(limitMph).toFixed(2)} 60 60)`);
+  marker.style.display = limitMph ? '' : 'none';
+  document.getElementById('speedo-limit-text').textContent = limitMph ? `LINE SPEED ${limitMph}` : '';
+
+  const shown = Math.round(ride.speedoMph);
+  if (box.dataset.mph !== String(shown) || box.dataset.limit !== String(limitMph)) {
+    box.dataset.mph = String(shown);
+    box.dataset.limit = String(limitMph);
+    box.setAttribute('aria-label', `Speed ${shown} mph${limitMph ? `, line speed ${limitMph} mph` : ''}`);
+  }
 }
 
 function lineSpeedAt(d) {
@@ -2758,9 +2828,7 @@ function updateRideUi() {
   nowEl.textContent = now;
 
   const next = ride.stops.find((s) => s.d > ride.d + 250);
-  const nextText = next ? `Next: ${next.name} · ${formatKm(next.d - ride.d)}` : `${formatKm(ride.total)} from ${termini.fromShort}`;
-  const mph = ride.speeds && ride.d > 0 && ride.d < ride.total - 1 ? Math.round(lineSpeedAt(ride.d) / MPH / 5) * 5 : 0;
-  nextEl.textContent = mph ? `${nextText} · ${mph} mph` : nextText;
+  nextEl.textContent = next ? `Next: ${next.name} · ${formatKm(next.d - ride.d)}` : `${formatKm(ride.total)} from ${termini.fromShort}`;
   progress.value = String(Math.round((ride.d / ride.total) * 1000));
   progress.setAttribute('aria-valuetext', `${formatKm(ride.d)} of ${formatKm(ride.total)}`);
 
@@ -3085,6 +3153,7 @@ function rideFrame(ts) {
     moved = true;
   }
   if (moved) placeCamera(dt);
+  updateSpeedo(dt);
 }
 
 function playRide() {
@@ -3152,6 +3221,10 @@ function startRide({ autoplay = true, direction = null } = {}) {
   if (ride.restorePanel) collapsePanel(false);
   document.getElementById('status-pill').hidden = true;
   document.getElementById('ride-bar').hidden = false;
+  buildSpeedo();
+  ride.speedoMph = 0;
+  document.getElementById('ride-speedo').hidden = false;
+  updateSpeedo(0);
   document.querySelectorAll('.tour-btn').forEach((b) => b.classList.remove('is-active'));
 
   // Default Ride to Satellite basemap, remembering the previous style to restore on exit
@@ -3197,6 +3270,7 @@ function exitRide({ flyOut = true } = {}) {
   updateUnderpassView(false);
   updateGoogleMapsLink();
   document.getElementById('ride-bar').hidden = true;
+  document.getElementById('ride-speedo').hidden = true;
   document.getElementById('status-pill').hidden = false;
 
   const prevStyle = ride.restoreStyle;

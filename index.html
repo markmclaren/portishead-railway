@@ -356,6 +356,25 @@
         </a>
       </div>
 
+      <!-- Cab speedometer (BR-style gauge), shown during the 3D ride -->
+      <div id="ride-speedo" class="ride-speedo" role="img" aria-label="Speed 0 mph" hidden>
+        <svg id="ride-speedo-svg" viewBox="0 0 120 120" aria-hidden="true">
+          <circle class="speedo-bezel" cx="60" cy="60" r="59"/>
+          <circle class="speedo-bezel-inner" cx="60" cy="60" r="55.5"/>
+          <circle class="speedo-face" cx="60" cy="60" r="53.5"/>
+          <g id="speedo-limit" class="speedo-limit">
+            <path d="M60 6.2 L63.6 1.8 L56.4 1.8 Z"/>
+          </g>
+          <text x="60" y="80" class="speedo-unit">MPH</text>
+          <text x="60" y="101" id="speedo-limit-text" class="speedo-limit-text"></text>
+          <g id="speedo-needle" class="speedo-needle" transform="rotate(-135 60 60)">
+            <path d="M58.7 70 L59.3 15 L60 12 L60.7 15 L61.3 70 Z"/>
+          </g>
+          <circle class="speedo-hub" cx="60" cy="60" r="5.5"/>
+          <circle class="speedo-hub-cap" cx="60" cy="60" r="2.2"/>
+        </svg>
+      </div>
+
       <!-- Ride the line controls -->
       <div id="ride-bar" class="ride-bar" role="group" aria-label="Ride the line controls" hidden>
         <button type="button" id="ride-play" class="ride-play" aria-label="Pause" data-state="playing">
