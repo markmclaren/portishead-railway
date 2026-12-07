@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 300" width="760" height="300" role="img" aria-labelledby="t d">
-  <title id="t">Portishead departures (parody): 391 days to 2028</title>
-  <desc id="d">An unofficial, tongue-in-cheek dot-matrix departure board. First train to Bristol Temple Meads expected 2028; earlier promised dates of 2020 and December 2024 shown as delayed. Updated 6 Dec 2026.</desc>
+  <title id="t">Portishead departures (parody): 390 days to 2028</title>
+  <desc id="d">An unofficial, tongue-in-cheek dot-matrix departure board. First train to Bristol Temple Meads expected 2028; earlier promised dates of 2020 and December 2024 shown as delayed. Updated 7 Dec 2026.</desc>
   <defs>
     <!-- Lit LEDs: text is filled with a grid of amber dots -->
     <pattern id="lit" width="2.6" height="2.6" patternUnits="userSpaceOnUse">
@@ -73,9 +73,9 @@
     <text x="726" y="212" class="led blink" text-anchor="end">Delayed</text>
 
   <!-- Countdown in the clock spot -->
-  <text x="380" y="252" class="big" text-anchor="middle">391 DAYS TO 2028</text>
+  <text x="380" y="252" class="big" text-anchor="middle">390 DAYS TO 2028</text>
 
   <!-- Plate -->
   <text x="22" y="286" class="label">UNOFFICIAL · NOT A REAL TIMETABLE</text>
-  <text x="738" y="286" class="label" text-anchor="end">UPDATED 6 DEC 2026</text>
+  <text x="738" y="286" class="label" text-anchor="end">UPDATED 7 DEC 2026</text>
 </svg>
